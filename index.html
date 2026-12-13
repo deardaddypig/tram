@@ -1,0 +1,4475 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>香港叮叮電車 3D 駕駛模擬器 | HK Tramways 3D Simulator</title>
+  <!-- 社群分享預覽縮圖 (WhatsApp / Line / Discord / FB) 與手機桌面圖示 -->
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="香港叮叮電車 3D 駕駛模擬器 | HK Tram 3D Simulator" />
+  <meta property="og:title" content="香港叮叮電車 3D 駕駛模擬器 | HK Tram 3D Simulator" />
+  <meta property="og:description" content="由 輕鬆誠全力支援！" />
+  <meta property="og:url" content="https://deardaddypig.github.io/tram/" />
+  <meta property="og:image" content="https://deardaddypig.github.io/tram/cover.jpeg" />
+  <meta property="og:image:secure_url" content="https://deardaddypig.github.io/tram/cover.jpeg" />
+  <meta property="og:image:type" content="image/jpeg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="675" />
+  <meta property="og:image:alt" content="香港叮叮電車 3D 駕駛模擬器 | HK Tram 3D Simulator 遊戲封面" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;600;700;900&display=swap');
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #09130e;
+      font-family: 'Noto Sans TC', system-ui, -apple-system, sans-serif;
+      touch-action: none;
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* 復古港式電車墨綠與黃銅風格 */
+    .tram-panel {
+      background: linear-gradient(145deg, rgba(14, 43, 28, 0.92), rgba(7, 24, 15, 0.95));
+      border: 2px solid #c59b45;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65), inset 0 1px 1px rgba(255, 232, 173, 0.35);
+      backdrop-filter: blur(8px);
+    }
+
+    .brass-btn {
+      background: radial-gradient(circle at 32% 28%, #f8df95, #c89738 68%, #8f6315 100%);
+      border: 2px solid #fbe8b2;
+      color: #261703;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.55), inset 0 2px 4px rgba(255, 255, 255, 0.6);
+      transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.12s ease;
+    }
+
+    .brass-btn:active, .brass-btn.ringing {
+      transform: translateY(3px) scale(0.96);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.7), inset 0 2px 6px rgba(0, 0, 0, 0.35);
+      filter: brightness(1.08);
+    }
+
+    .emerald-btn {
+      background: linear-gradient(180deg, #1e6b43 0%, #104228 100%);
+      border: 2px solid #95c99f;
+      color: #ecfdf3;
+      box-shadow: 0 6px 15px rgba(0, 0, 0, 0.5), inset 0 1px 2px rgba(255, 255, 255, 0.35);
+      transition: transform 0.08s ease, background 0.15s ease;
+    }
+
+    .emerald-btn:active {
+      transform: translateY(2px) scale(0.96);
+    }
+
+    .emerald-btn.door-open {
+      background: linear-gradient(180deg, #d97706 0%, #92400e 100%);
+      border-color: #fde68a;
+      animation: pulse-amber 1.1s infinite;
+    }
+
+    @keyframes pulse-amber {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(251, 191, 36, 0.55); }
+      50% { box-shadow: 0 0 0 9px rgba(251, 191, 36, 0); }
+    }
+
+    @keyframes bell-shake {
+      0%, 100% { transform: rotate(0deg) scale(1); }
+      20% { transform: rotate(-16deg) scale(1.1); }
+      45% { transform: rotate(15deg) scale(1.1); }
+      70% { transform: rotate(-10deg) scale(1.05); }
+    }
+
+    .bell-animate {
+      animation: bell-shake 0.32s ease-in-out;
+    }
+
+    /* 控制器檔位軌 */
+    .notch-track {
+      background: linear-gradient(90deg, #09170f 0%, #122c1e 50%, #09170f 100%);
+      border: 2px solid #b58d3d;
+      box-shadow: inset 0 4px 12px rgba(0, 0, 0, 0.85), 0 6px 18px rgba(0, 0, 0, 0.6);
+    }
+
+    .notch-item {
+      transition: all 0.1s ease;
+    }
+
+    .notch-item.active-power {
+      background: linear-gradient(90deg, #16a34a, #22c55e);
+      color: #04200e;
+      font-weight: 900;
+      box-shadow: 0 0 12px rgba(34, 197, 94, 0.8);
+      transform: scale(1.06);
+    }
+
+    .notch-item.active-neutral {
+      background: linear-gradient(90deg, #eab308, #facc15);
+      color: #291d02;
+      font-weight: 900;
+      box-shadow: 0 0 12px rgba(250, 204, 21, 0.8);
+      transform: scale(1.06);
+    }
+
+    .notch-item.active-brake {
+      background: linear-gradient(90deg, #ea580c, #f97316);
+      color: #fff;
+      font-weight: 900;
+      box-shadow: 0 0 12px rgba(249, 115, 22, 0.8);
+      transform: scale(1.06);
+    }
+
+    .notch-item.active-eb {
+      background: linear-gradient(90deg, #dc2626, #ef4444);
+      color: #fff;
+      font-weight: 900;
+      box-shadow: 0 0 16px rgba(239, 68, 68, 0.95);
+      transform: scale(1.08);
+    }
+
+    /* 訊息橫幅動畫 */
+    .toast-enter {
+      animation: toastSlide 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    @keyframes toastSlide {
+      from { opacity: 0; transform: translate(-50%, -12px); }
+      to { opacity: 1; transform: translate(-50%, 0); }
+    }
+  </style>
+</head>
+<body class="text-amber-50 select-none">
+  <!-- 3D 場景容器 -->
+  <div id="canvas-container"></div>
+
+  <!-- 啟動與 GIS 同步畫面 -->
+  <div id="splash-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4">
+    <div class="tram-panel rounded-2xl max-w-lg w-full p-5 sm:p-7 text-center relative overflow-hidden">
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-200 text-xs font-semibold mb-3">
+        <span>🚋 香港電車路線模擬</span>
+        <span>•</span>
+        <span>#120 東行線</span>
+      </div>
+      <h1 class="text-2xl sm:text-3xl font-black tracking-wide text-amber-300 drop-shadow mb-1">
+        香港叮叮電車 3D 駕駛模擬器
+      </h1>
+      <p class="text-xs sm:text-sm text-emerald-200/90 mb-4">
+        上環（西港城）➔ 中環德輔道中 ➔ 金鐘 ➔ 灣仔軒尼詩道 ➔ 銅鑼灣（波斯富街）
+      </p>
+
+      <!-- GIS 狀態框 -->
+      <div class="bg-black/45 border border-emerald-700/70 rounded-xl p-3.5 mb-4 text-left text-xs space-y-1.5">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-amber-200 font-bold">🗺️ 香港島地理與隨機天色</span>
+          <span id="splash-weather-tag" class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-200 border border-amber-400/40 font-semibold">隨機時段載入中</span>
+        </div>
+        <p id="gis-status-text" class="text-emerald-100/80 leading-relaxed">
+          系統內建真實 9 座電車站座標，每次發車隨機呈現香港日間、夕陽或繁華夜景。由 輕鬆誠全力支援，更多遊戲可前往 www.relaxshing.com
+        </p>
+      </div>
+
+      <!-- 操作簡介 -->
+      <div class="grid grid-cols-2 gap-2 text-left text-xs bg-emerald-950/60 border border-amber-500/30 rounded-xl p-3 mb-5">
+        <div><span class="text-amber-300 font-bold">W / S 或 左側推桿：</span>推進 P1-P4 / 煞車 B1-EB</div>
+        <div><span class="text-amber-300 font-bold">空白鍵 / 🔔鈕：</span>敲響經典「叮叮」銅鈴</div>
+        <div><span class="text-amber-300 font-bold">D 鍵 / 🚪鈕：</span>停靠車站黃線區開關車門</div>
+        <div><span class="text-amber-300 font-bold">C 鍵 / 📷鈕：</span>駕駛室 / 追隨 / 俯瞰視角</div>
+      </div>
+
+      <div class="flex justify-center">
+        <button id="btn-start-direct" class="brass-btn font-black text-base py-3.5 px-8 rounded-xl w-full cursor-pointer">
+          🚋 立即發車（上環西港城 ➔ 銅鑼灣）
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 終點結算視窗 -->
+  <div id="summary-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4">
+    <div class="tram-panel rounded-2xl max-w-md w-full p-6 text-center">
+      <div class="text-4xl mb-2">🏆</div>
+      <h2 class="text-2xl font-black text-amber-300 mb-1">抵達銅鑼灣（波斯富街）總站！</h2>
+      <p class="text-xs text-emerald-200 mb-4">感謝您完成香港島東行線電車載客服務</p>
+
+      <div class="bg-black/45 rounded-xl border border-amber-500/30 p-4 space-y-2.5 text-sm mb-5">
+        <div class="flex justify-between">
+          <span class="text-emerald-200">總駕駛得分：</span>
+          <span id="sum-score" class="font-black text-amber-300 text-lg">0</span>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-emerald-200">成功停靠車站：</span>
+          <span id="sum-stops" class="font-bold text-white">0 / 9 站</span>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-emerald-200">乘客滿意度：</span>
+          <span id="sum-satisfaction" class="font-bold text-emerald-300">100%</span>
+        </div>
+        <div class="flex justify-between border-t border-white/10 pt-2">
+          <span class="text-emerald-200">車長評級：</span>
+          <span id="sum-rank" class="font-black text-amber-400">特等金牌車長</span>
+        </div>
+      </div>
+
+      <div class="flex gap-3">
+        <button id="btn-restart" class="brass-btn font-black py-3 px-5 rounded-xl flex-1 cursor-pointer">
+          🔄 重新由西港城發車
+        </button>
+        <button id="btn-continue-free" class="emerald-btn font-bold py-3 px-4 rounded-xl cursor-pointer text-sm">
+          繼續自由觀景
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 頂部快捷狀態與工具列 -->
+  <div class="fixed top-0 left-0 right-0 z-20 p-2 sm:p-3 pointer-events-none flex items-start justify-between gap-2">
+    <!-- 左上區域：下一站資訊牌 + 路線參考小地圖 (位於左側控制器上方，絕不重疊) -->
+    <div class="flex flex-col gap-1.5 sm:gap-2 max-w-[72vw] sm:max-w-sm">
+      <!-- 下一站資訊牌 -->
+      <div class="tram-panel rounded-xl px-2.5 sm:px-3 py-2 pointer-events-auto flex items-center gap-2.5 sm:gap-3 w-[250px] sm:w-[305px]">
+        <div class="bg-amber-400 text-emerald-950 font-black px-2 py-1 rounded-lg text-xs sm:text-sm leading-tight text-center shrink-0">
+          <div>#120</div>
+          <div class="text-[10px]">東行</div>
+        </div>
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center gap-1.5 text-[10px] sm:text-[11px] text-amber-300/90 font-semibold">
+            <span id="next-stop-label">下一站 NEXT STOP</span>
+            <span id="stop-zone-badge" class="hidden px-1.5 py-0.2 bg-amber-400 text-black font-black rounded text-[9px] animate-pulse">黃線停靠區</span>
+          </div>
+          <div id="next-stop-name" class="font-black text-xs sm:text-base text-white truncate">
+            上環（西港城） Western Market
+          </div>
+          <div class="flex items-center gap-2 mt-0.5 text-[11px] sm:text-xs">
+            <span class="text-emerald-300 font-semibold">距離：<strong id="next-stop-dist" class="text-amber-300 font-black">0 m</strong></span>
+            <span class="text-white/25">|</span>
+            <span id="passive-weather-label" class="text-[10px] text-amber-200/85 truncate">隨機天色</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 新增：左上路線參考小地圖 (GIS Route Minimap) -->
+      <div id="minimap-panel" title="點擊切換：全線總覽 / 周邊雷達" class="tram-panel rounded-xl p-2 pointer-events-auto w-[235px] sm:w-[305px] cursor-pointer transition-transform active:scale-[0.99]">
+        <div class="flex items-center justify-between text-[10px] sm:text-[11px] mb-1 px-0.5">
+          <div class="flex items-center gap-1.5 font-bold text-amber-300">
+            <span>🗺️ 路線參考</span>
+            <span id="minimap-district" class="px-1.5 py-0.2 rounded bg-emerald-800/80 text-emerald-200 border border-emerald-500/40 text-[10px]">上環</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span id="minimap-progress-text" class="text-emerald-200 font-bold">0%</span>
+            <span id="minimap-mode-badge" class="px-1.5 py-0.2 rounded bg-amber-400/20 border border-amber-400/50 text-amber-200 font-semibold text-[9px]">全線總覽</span>
+          </div>
+        </div>
+        <div class="relative w-full h-[82px] sm:h-[108px] rounded-lg overflow-hidden border border-amber-500/35 bg-[#061510]">
+          <canvas id="minimap-canvas" class="w-full h-full block"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- 右上：僅保留視角切換、音效開關、操作說明三個乾淨按鈕 -->
+    <div class="flex items-center gap-1.5 sm:gap-2 pointer-events-auto ml-auto">
+      <button id="btn-camera" title="切換視角 (C)" class="tram-panel hover:border-amber-300 rounded-xl px-2.5 sm:px-3 py-2 text-xs sm:text-sm font-bold flex items-center gap-1.5 cursor-pointer active:scale-95">
+        <span>📷</span><span id="cam-label" class="hidden sm:inline">追隨視角</span>
+      </button>
+      <button id="btn-audio" title="音效開關" class="tram-panel hover:border-amber-300 rounded-xl px-2.5 sm:px-3 py-2 text-xs sm:text-sm font-bold cursor-pointer active:scale-95">
+        <span id="audio-icon">🔊</span>
+      </button>
+      <button id="btn-help" title="操作說明" class="tram-panel hover:border-amber-300 rounded-xl px-2.5 sm:px-3 py-2 text-xs sm:text-sm font-bold cursor-pointer active:scale-95">
+        ?
+      </button>
+    </div>
+  </div>
+
+  <!-- 中央動態提示訊息與上下客進度條 -->
+  <div id="center-toast" class="hidden fixed top-24 sm:top-28 left-1/2 -translate-x-1/2 z-30 pointer-events-none toast-enter">
+    <div class="tram-panel rounded-xl px-4 py-2 text-center shadow-2xl border-amber-300">
+      <div id="toast-text" class="text-xs sm:text-sm font-bold text-amber-200 whitespace-nowrap">提示訊息</div>
+    </div>
+  </div>
+
+  <!-- 車站上下客進度面板 -->
+  <div id="boarding-panel" class="hidden fixed top-36 sm:top-40 left-1/2 -translate-x-1/2 z-30 pointer-events-none w-64 sm:w-80">
+    <div class="tram-panel rounded-2xl p-3.5 text-center border-amber-400">
+      <div class="flex items-center justify-between text-xs font-bold text-amber-300 mb-1.5">
+        <span id="boarding-title">🚏 乘客上下車中...</span>
+        <span id="boarding-accuracy" class="px-1.5 py-0.5 rounded bg-emerald-500/30 text-emerald-200">精準停靠</span>
+      </div>
+      <div class="w-full bg-black/60 h-3 rounded-full overflow-hidden border border-amber-500/40">
+        <div id="boarding-bar" class="bg-gradient-to-r from-amber-400 to-emerald-400 h-full transition-all duration-100" style="width: 0%"></div>
+      </div>
+      <div id="boarding-sub" class="text-[11px] text-emerald-100 mt-1.5">完成後請按 [D] 或 [關門鈕] 繼續行駛</div>
+    </div>
+  </div>
+
+  <!-- 左側：直立式電車控制器檔位推桿 (支援滑動拖曳與點擊) -->
+  <div class="fixed left-2 sm:left-4 bottom-3 sm:bottom-5 z-20 flex flex-col items-center select-none">
+    <div class="text-[10px] sm:text-xs font-black tracking-wider text-amber-300 bg-black/65 px-2 py-0.5 rounded-t-lg border border-b-0 border-amber-500/40">
+      控制器
+    </div>
+    <div id="controller-track" class="notch-track rounded-2xl p-1.5 w-14 sm:w-16 flex flex-col gap-1 touch-none cursor-ns-resize">
+      <div data-notch="4" class="notch-item rounded-lg py-1 text-center text-[11px] sm:text-xs font-bold text-emerald-300/80">P4</div>
+      <div data-notch="3" class="notch-item rounded-lg py-1 text-center text-[11px] sm:text-xs font-bold text-emerald-300/80">P3</div>
+      <div data-notch="2" class="notch-item rounded-lg py-1 text-center text-[11px] sm:text-xs font-bold text-emerald-300/80">P2</div>
+      <div data-notch="1" class="notch-item rounded-lg py-1 text-center text-[11px] sm:text-xs font-bold text-emerald-300/80">P1</div>
+      <div data-notch="0" class="notch-item active-neutral rounded-lg py-1.5 text-center text-xs sm:text-sm font-bold text-amber-200">N</div>
+      <div data-notch="-1" class="notch-item rounded-lg py-1 text-center text-[11px] sm:text-xs font-bold text-orange-300/80">B1</div>
+      <div data-notch="-2" class="notch-item rounded-lg py-1 text-center text-[11px] sm:text-xs font-bold text-orange-300/80">B2</div>
+      <div data-notch="-3" class="notch-item rounded-lg py-1 text-center text-[11px] sm:text-xs font-bold text-orange-300/80">B3</div>
+      <div data-notch="-4" class="notch-item rounded-lg py-1 text-center text-[11px] sm:text-xs font-bold text-orange-300/80">B4</div>
+      <div data-notch="-5" class="notch-item rounded-lg py-1 text-center text-[11px] sm:text-xs font-black text-red-400">EB</div>
+    </div>
+    <div class="hidden sm:block text-[10px] text-amber-200/75 mt-1 bg-black/50 px-2 py-0.5 rounded">
+      W/S 或 拖曳
+    </div>
+  </div>
+
+  <!-- 底部中央：復古電車駕駛台 HUD 儀表板 -->
+  <div class="fixed bottom-3 sm:bottom-5 left-1/2 -translate-x-1/2 z-20 pointer-events-none">
+    <div class="tram-panel rounded-2xl px-3 sm:px-5 py-2 sm:py-2.5 flex items-center gap-3 sm:gap-5 pointer-events-auto">
+      <!-- 復古指針+數字時速表 -->
+      <div class="flex items-center gap-2.5">
+        <div class="relative w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-gradient-to-b from-stone-900 to-black border-2 border-amber-400 shadow-inner flex items-center justify-center">
+          <svg viewBox="0 0 100 100" class="w-full h-full">
+            <!-- 刻度弧線 -->
+            <circle cx="50" cy="50" r="40" fill="none" stroke="#334155" stroke-width="6" stroke-dasharray="188 252" stroke-dashoffset="-32" transform="rotate(135 50 50)" />
+            <circle id="speed-arc" cx="50" cy="50" r="40" fill="none" stroke="#fbbf24" stroke-width="6" stroke-dasharray="0 252" stroke-linecap="round" transform="rotate(135 50 50)" />
+            <!-- 指針 -->
+            <g id="speed-needle" transform="rotate(-135 50 50)">
+              <line x1="50" y1="50" x2="50" y2="16" stroke="#ef4444" stroke-width="3.5" stroke-linecap="round" />
+              <circle cx="50" cy="50" r="5" fill="#f59e0b" />
+            </g>
+          </svg>
+          <div class="absolute bottom-1 inset-x-0 text-center">
+            <span id="hud-speed" class="text-xs sm:text-sm font-black text-amber-300 leading-none">0</span>
+            <span class="block text-[8px] text-amber-100/70 leading-none">km/h</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 檔位、車門、滿意度與分數 -->
+      <div class="grid grid-cols-3 sm:grid-cols-5 gap-x-3 sm:gap-x-4 gap-y-1 text-xs">
+        <div>
+          <div class="text-[10px] text-emerald-300/80">當前檔位</div>
+          <div id="hud-notch" class="font-black text-sm sm:text-base text-amber-300">N 空檔</div>
+        </div>
+        <div>
+          <div class="text-[10px] text-emerald-300/80">車門狀態</div>
+          <div id="hud-door" class="font-black text-sm sm:text-base text-emerald-300">已關閉</div>
+        </div>
+        <div>
+          <div class="text-[10px] text-emerald-300/80">車廂載客</div>
+          <div id="hud-passengers" class="font-black text-sm sm:text-base text-amber-200">6座 / 0企</div>
+        </div>
+        <div>
+          <div class="text-[10px] text-emerald-300/80">乘客滿意度</div>
+          <div id="hud-satisfaction" class="font-black text-sm sm:text-base text-emerald-300">100%</div>
+        </div>
+        <div>
+          <div class="text-[10px] text-emerald-300/80">準點總分</div>
+          <div id="hud-score" class="font-black text-sm sm:text-base text-amber-300">0</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 右側：醒目「叮叮鈴按鈕」與「開關門按鈕」 -->
+  <div class="fixed right-2 sm:right-4 bottom-3 sm:bottom-5 z-20 flex flex-col items-center gap-2.5">
+    <!-- 開關車門按鈕 -->
+    <button id="btn-door" class="emerald-btn rounded-2xl w-16 h-16 sm:w-20 sm:h-20 flex flex-col items-center justify-center cursor-pointer select-none">
+      <span id="door-btn-icon" class="text-xl sm:text-2xl leading-none">🚪</span>
+      <span id="door-btn-text" class="text-[11px] sm:text-xs font-black mt-1">開門</span>
+      <span class="hidden sm:inline text-[9px] opacity-75">[D]</span>
+    </button>
+
+    <!-- 經典叮叮鈴按鈕 -->
+    <button id="btn-bell" class="brass-btn rounded-full w-20 h-20 sm:w-24 sm:h-24 flex flex-col items-center justify-center cursor-pointer select-none">
+      <span id="bell-icon" class="text-2xl sm:text-3xl leading-none">🔔</span>
+      <span class="text-xs sm:text-sm font-black mt-1 tracking-tight">叮叮!</span>
+      <span class="hidden sm:inline text-[9px] font-bold opacity-80">[Space]</span>
+    </button>
+  </div>
+
+  <script>
+    // ============================================================================
+    // 1. 真實香港島東行線 WGS84 經緯度備援數據 (上環西港城 -> 銅鑼灣波斯富街)
+    // ============================================================================
+    const ORIGIN_LAT = 22.2810;
+    const ORIGIN_LON = 114.1670;
+    const METERS_PER_LAT = 111320;
+    const METERS_PER_LON = 111320 * Math.cos(ORIGIN_LAT * Math.PI / 180);
+
+    // WGS84 經緯度轉換為 Three.js 世界平面公尺座標
+    function latLonToXZ(lat, lon) {
+      const x = (lon - ORIGIN_LON) * METERS_PER_LON;
+      const z = -(lat - ORIGIN_LAT) * METERS_PER_LAT;
+      return new THREE.Vector3(x, 0, z);
+    }
+
+    // 高密度真實東行軌道經緯度節點 (德輔道中 -> 金鐘道 -> 軒尼詩道 -> 波斯富街)
+    const FALLBACK_TRAM_TRACK_LATLON = [
+      [22.28742, 114.15025], // 西港城總站起點緩衝
+      [22.28735, 114.15045], // 上環（西港城）Western Market
+      [22.28702, 114.15110], // 摩利臣街口
+      [22.28660, 114.15180], // 急庇利街 Cleverly Street
+      [22.28612, 114.15295], // 文華里
+      [22.28550, 114.15420], // 永樂街 / 機利文街 Gilman Street
+      [22.28488, 114.15508], // 中環中心前
+      [22.28420, 114.15590], // 租庇利街 Jubilee Street
+      [22.28340, 114.15660], // 域多利皇后街
+      [22.28268, 114.15715], // 德忌利士街
+      [22.28195, 114.15765], // 畢打街 Pedder Street (置地廣場)
+      [22.28118, 114.15835], // 歷山大廈 / 遮打道口
+      [22.28068, 114.15890], // 雪廠街口
+      [22.28045, 114.15935], // 匯豐總行大廈 / 皇后像廣場前彎位
+      [22.28005, 114.16025], // 昃臣道 / 終審法院
+      [22.27968, 114.16105], // 中銀大廈對開紅棉路前
+      [22.27930, 114.16180], // 美利道 Murray Road
+      [22.27902, 114.16315], // 金鐘廊前
+      [22.27880, 114.16460], // 金鐘港鐵站 Admiralty MTR
+      [22.27850, 114.16565], // 金鐘道太古廣場西
+      [22.27815, 114.16650], // 太古廣場 Pacific Place
+      [22.27792, 114.16765], // 正義道口 / 軒尼詩道交界
+      [22.27780, 114.16880], // 軍器廠街 Arsenal Street (警察總部)
+      [22.27782, 114.16965], // 蘭杜街
+      [22.27785, 114.17050], // 分域街 Fenwick Street
+      [22.27790, 114.17180], // 盧押道 Luard Road (修頓球場)
+      [22.27795, 114.17310], // 柯布連道 O'Brien Road (灣仔港鐵站)
+      [22.27802, 114.17400], // 譚臣道口
+      [22.27810, 114.17490], // 菲林明道 Fleming Road
+      [22.27826, 114.17615], // 史釗域道 Stewart Road
+      [22.27845, 114.17740], // 杜老誌道 Tonnochy Road
+      [22.27872, 114.17845], // 馬師道 Marsh Road
+      [22.27900, 114.17950], // 天樂里 Tin Lok Lane
+      [22.27928, 114.18055], // 寶靈頓道
+      [22.27955, 114.18160], // 堅拿道西（鵝頸橋底）Canal Road West
+      [22.27980, 114.18268], // 登龍街 / 時代廣場北
+      [22.28005, 114.18375], // 銅鑼灣（波斯富街）Percival Street (SOGO前)
+      [22.28020, 114.18480], // 怡和街緩衝尾段
+      [22.28032, 114.18555]
+    ];
+
+    // 沿途 9 座真實香港電車站定義
+    const TRAM_STOPS_DATA = [
+      { id: 0, zh: '上環（西港城）總站', en: 'Western Market Terminus', lat: 22.28735, lon: 114.15045, boarded: true },
+      { id: 1, zh: '租庇利街', en: 'Jubilee Street', lat: 22.28420, lon: 114.15590, boarded: false },
+      { id: 2, zh: '畢打街', en: 'Pedder Street', lat: 22.28195, lon: 114.15765, boarded: false },
+      { id: 3, zh: '金鐘港鐵站', en: 'Admiralty MTR Station', lat: 22.27880, lon: 114.16460, boarded: false },
+      { id: 4, zh: '軍器廠街', en: 'Arsenal Street', lat: 22.27780, lon: 114.16880, boarded: false },
+      { id: 5, zh: '柯布連道', en: "O'Brien Road", lat: 22.27795, lon: 114.17310, boarded: false },
+      { id: 6, zh: '杜老誌道', en: 'Tonnochy Road', lat: 22.27845, lon: 114.17740, boarded: false },
+      { id: 7, zh: '堅拿道西（鵝頸橋）', en: 'Canal Road West', lat: 22.27955, lon: 114.18160, boarded: false },
+      { id: 8, zh: '銅鑼灣（波斯富街）總站', en: 'Percival Street Terminus', lat: 22.28005, lon: 114.18375, boarded: false }
+    ];
+
+    // 真實地標建築經緯度
+    const HK_LANDMARKS = [
+      { name: 'WesternMarket', lat: 22.28755, lon: 114.15018, type: 'edwardian' },
+      { name: 'TheCenter', lat: 22.28475, lon: 114.15475, type: 'thecenter' },
+      { name: 'HSBCHQ', lat: 22.28002, lon: 114.15945, type: 'hsbc' },
+      { name: 'BOCTower', lat: 22.27925, lon: 114.16145, type: 'boc' },
+      { name: 'CanalFlyover', lat: 22.27955, lon: 114.18160, type: 'flyover' }
+    ];
+
+    // ============================================================================
+    // 2. Web Audio API 純程式碼真實音效合成器 (無需任何外部音檔)
+    // ============================================================================
+    class TramSoundEngine {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+        this.initialized = false;
+        this.motorOsc1 = null;
+        this.motorOsc2 = null;
+        this.motorGain = null;
+        this.motorFilter = null;
+        this.noiseBuffer = null;
+      }
+
+      init() {
+        if (this.initialized) {
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume();
+          }
+          return;
+        }
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          this.ctx = new AudioCtx();
+
+          // 建立共用白噪音 Buffer (用於氣動煞車、路軌摩擦與車門聲)
+          const bufferSize = this.ctx.sampleRate * 2.0;
+          this.noiseBuffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+          const data = this.noiseBuffer.getChannelData(0);
+          for (let i = 0; i < bufferSize; i++) {
+            data[i] = Math.random() * 2 - 1;
+          }
+
+          // 建立持續性牽引馬達振盪器
+          this.motorOsc1 = this.ctx.createOscillator();
+          this.motorOsc2 = this.ctx.createOscillator();
+          this.motorFilter = this.ctx.createBiquadFilter();
+          this.motorGain = this.ctx.createGain();
+
+          this.motorOsc1.type = 'sawtooth';
+          this.motorOsc2.type = 'triangle';
+          this.motorOsc1.frequency.value = 55;
+          this.motorOsc2.frequency.value = 110;
+
+          this.motorFilter.type = 'lowpass';
+          this.motorFilter.frequency.value = 260;
+          this.motorFilter.Q.value = 4.5;
+
+          this.motorGain.gain.value = 0.0;
+
+          this.motorOsc1.connect(this.motorFilter);
+          this.motorOsc2.connect(this.motorFilter);
+          this.motorFilter.connect(this.motorGain);
+          this.motorGain.connect(this.ctx.destination);
+
+          this.motorOsc1.start();
+          this.motorOsc2.start();
+
+          this.initialized = true;
+        } catch (err) {
+          console.warn('Web Audio 初始化受限:', err);
+        }
+      }
+
+      toggleMute() {
+        this.muted = !this.muted;
+        if (this.muted && this.motorGain && this.ctx) {
+          this.motorGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.05);
+        }
+        return this.muted;
+      }
+
+      // 1. 經典香港電車「叮—叮！」雙響銅鈴聲 (非諧波金屬泛音加法合成)
+      playDingDing() {
+        this.init();
+        if (!this.ctx || this.muted) return;
+
+        const strikeBell = (delaySec, velocity = 1.0) => {
+          const t0 = this.ctx.currentTime + delaySec;
+          // 銅鈴真實非整數倍金屬泛音頻率 (Hz)
+          const partials = [
+            { freq: 1175, amp: 0.34, decay: 0.85 },
+            { freq: 2395, amp: 0.28, decay: 0.65 },
+            { freq: 3480, amp: 0.19, decay: 0.42 },
+            { freq: 4910, amp: 0.11, decay: 0.25 },
+            { freq: 6320, amp: 0.06, decay: 0.13 }
+          ];
+
+          partials.forEach((p) => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(p.freq, t0);
+
+            gain.gain.setValueAtTime(0.0001, t0);
+            gain.gain.linearRampToValueAtTime(p.amp * velocity, t0 + 0.004);
+            gain.gain.exponentialRampToValueAtTime(0.0001, t0 + p.decay);
+
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(t0);
+            osc.stop(t0 + p.decay + 0.03);
+          });
+
+          // 撞針瞬間清脆敲擊聲
+          if (this.noiseBuffer) {
+            const clickSrc = this.ctx.createBufferSource();
+            clickSrc.buffer = this.noiseBuffer;
+            const bp = this.ctx.createBiquadFilter();
+            bp.type = 'bandpass';
+            bp.frequency.value = 3800;
+            bp.Q.value = 3.0;
+            const cGain = this.ctx.createGain();
+            cGain.gain.setValueAtTime(0.18 * velocity, t0);
+            cGain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.025);
+            clickSrc.connect(bp);
+            bp.connect(cGain);
+            cGain.connect(this.ctx.destination);
+            clickSrc.start(t0);
+            clickSrc.stop(t0 + 0.03);
+          }
+        };
+
+        // 雙響「叮—叮！」(間隔 0.165 秒)
+        strikeBell(0, 0.95);
+        strikeBell(0.165, 1.05);
+      }
+
+      // 2. 動態更新牽引馬達電流嗡嗡聲
+      updateMotor(speedMps, notch) {
+        if (!this.initialized || !this.ctx) return;
+        if (this.muted) {
+          this.motorGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.05);
+          return;
+        }
+
+        const speedKmh = Math.abs(speedMps) * 3.6;
+        const t = this.ctx.currentTime;
+
+        if (speedKmh < 0.3 && notch <= 0) {
+          this.motorGain.gain.setTargetAtTime(0.0, t, 0.08);
+          return;
+        }
+
+        const baseFreq = 48 + speedKmh * 4.6 + (notch > 0 ? notch * 9 : 0);
+        this.motorOsc1.frequency.setTargetAtTime(baseFreq, t, 0.06);
+        this.motorOsc2.frequency.setTargetAtTime(baseFreq * 2.01, t, 0.06);
+        this.motorFilter.frequency.setTargetAtTime(190 + speedKmh * 16 + Math.max(0, notch) * 55, t, 0.07);
+
+        let targetVol = 0.012 + Math.min(0.05, speedKmh * 0.0011);
+        if (notch > 0) {
+          targetVol += 0.018 + notch * 0.011;
+        } else if (notch < 0 && speedKmh > 1.0) {
+          // 電阻制動低鳴
+          targetVol += 0.015;
+        }
+        this.motorGain.gain.setTargetAtTime(Math.min(0.14, targetVol), t, 0.08);
+      }
+
+      // 3. 車輪撞擊鋼軌接縫「喀啦—喀啦」雙重撞擊聲
+      playRailClack(speedMps) {
+        if (!this.initialized || !this.ctx || this.muted || !this.noiseBuffer) return;
+        const speed = Math.max(1.5, Math.abs(speedMps));
+        // 依據前後轉向架輪距計算時間差
+        const bogieDelay = Math.min(0.38, Math.max(0.055, 1.35 / speed));
+        const volume = Math.min(0.24, 0.05 + speed * 0.014);
+
+        const triggerSingleClack = (offset, pitchShift) => {
+          const t0 = this.ctx.currentTime + offset;
+          const src = this.ctx.createBufferSource();
+          src.buffer = this.noiseBuffer;
+
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.frequency.setValueAtTime(340 * pitchShift, t0);
+          filter.Q.value = 2.4;
+
+          const gain = this.ctx.createGain();
+          gain.gain.setValueAtTime(volume, t0);
+          gain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.075);
+
+          src.connect(filter);
+          filter.connect(gain);
+          gain.connect(this.ctx.destination);
+          src.start(t0);
+          src.stop(t0 + 0.085);
+        };
+
+        triggerSingleClack(0, 1.0);
+        triggerSingleClack(bogieDelay, 0.92);
+      }
+
+      // 4. 氣動煞車洩氣聲「嗤——」
+      playAirBrakeHiss(intensity = 1.0) {
+        this.init();
+        if (!this.ctx || this.muted || !this.noiseBuffer) return;
+        const t0 = this.ctx.currentTime;
+        const src = this.ctx.createBufferSource();
+        src.buffer = this.noiseBuffer;
+
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(2600, t0);
+        filter.frequency.exponentialRampToValueAtTime(1100, t0 + 0.45);
+        filter.Q.value = 1.8;
+
+        const gain = this.ctx.createGain();
+        const peak = Math.min(0.16, 0.07 * intensity);
+        gain.gain.setValueAtTime(0.001, t0);
+        gain.gain.linearRampToValueAtTime(peak, t0 + 0.03);
+        gain.gain.exponentialRampToValueAtTime(0.0008, t0 + 0.48);
+
+        src.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.ctx.destination);
+        src.start(t0);
+        src.stop(t0 + 0.5);
+      }
+
+      // 5. 摺疊木車門開關聲與上下客完成提示音
+      playDoorSound(opening = true) {
+        this.init();
+        if (!this.ctx || this.muted || !this.noiseBuffer) return;
+        const t0 = this.ctx.currentTime;
+        const src = this.ctx.createBufferSource();
+        src.buffer = this.noiseBuffer;
+
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(opening ? 900 : 650, t0);
+
+        const gain = this.ctx.createGain();
+        gain.gain.setValueAtTime(0.11, t0);
+        gain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.28);
+
+        src.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.ctx.destination);
+        src.start(t0);
+        src.stop(t0 + 0.3);
+      }
+
+      playStationCompleteChime() {
+        this.init();
+        if (!this.ctx || this.muted) return;
+        const notes = [587.33, 880.0]; // D5 -> A5
+        notes.forEach((freq, idx) => {
+          const t0 = this.ctx.currentTime + idx * 0.13;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, t0);
+          gain.gain.setValueAtTime(0.12, t0);
+          gain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.32);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(t0);
+          osc.stop(t0 + 0.35);
+        });
+      }
+    }
+
+    const soundEngine = new TramSoundEngine();
+
+    // ============================================================================
+    // 3. 動態 Canvas 材質生成器 (大廈玻璃窗格、唐樓外牆、香港繁體霓虹燈招牌、目的地牌)
+    // ============================================================================
+    function createBuildingFacadeTexture(style = 'commercial') {
+      const canvas = document.createElement('canvas');
+      canvas.width = 256;
+      canvas.height = 512;
+      const ctx = canvas.getContext('2d');
+
+      if (style === 'commercial') {
+        ctx.fillStyle = '#142230';
+        ctx.fillRect(0, 0, 256, 512);
+        const cols = 8;
+        const rows = 24;
+        const padX = 5;
+        const padY = 5;
+        const w = (256 - padX * (cols + 1)) / cols;
+        const h = (512 - padY * (rows + 1)) / rows;
+
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            const lit = Math.random();
+            if (lit > 0.42) {
+              ctx.fillStyle = lit > 0.82 ? '#fef08a' : (lit > 0.6 ? '#bae6fd' : '#fcd34d');
+            } else {
+              ctx.fillStyle = '#1e3346';
+            }
+            ctx.fillRect(padX + c * (w + padX), padY + r * (h + padY), w, h);
+          }
+        }
+      } else {
+        // 香港舊式唐樓外牆與密集窗格/冷氣機細節
+        ctx.fillStyle = '#575046';
+        ctx.fillRect(0, 0, 256, 512);
+        const cols = 4;
+        const rows = 12;
+        for (let r = 0; r < rows; r++) {
+          // 樓層橫線
+          ctx.fillStyle = '#3f3931';
+          ctx.fillRect(0, r * (512 / rows), 256, 4);
+          for (let c = 0; c < cols; c++) {
+            const x = 14 + c * 60;
+            const y = 10 + r * (512 / rows);
+            const lit = Math.random();
+            ctx.fillStyle = lit > 0.38 ? (lit > 0.75 ? '#fde68a' : '#fb923c') : '#26231f';
+            ctx.fillRect(x, y, 42, 24);
+            // 模擬窗台小冷氣機方塊
+            if (Math.random() > 0.35) {
+              ctx.fillStyle = '#cbd5e1';
+              ctx.fillRect(x + 26, y + 14, 15, 11);
+            }
+          }
+        }
+      }
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      return tex;
+    }
+
+    function createNeonSignTexture(text, borderColor, textColor, bgColor = '#090612') {
+      const canvas = document.createElement('canvas');
+      canvas.width = 512;
+      canvas.height = 192;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = bgColor;
+      ctx.fillRect(0, 0, 512, 192);
+
+      // 雙層霓虹燈管邊框
+      ctx.save();
+      ctx.strokeStyle = borderColor;
+      ctx.shadowColor = borderColor;
+      ctx.shadowBlur = 22;
+      ctx.lineWidth = 10;
+      ctx.strokeRect(16, 16, 480, 160);
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = '#ffffff';
+      ctx.strokeRect(26, 26, 460, 140);
+      ctx.restore();
+
+      // 繁體字發光霓虹文字
+      ctx.save();
+      ctx.font = '900 76px "Noto Sans TC", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.shadowColor = textColor;
+      ctx.shadowBlur = 26;
+      ctx.fillStyle = textColor;
+      ctx.fillText(text, 256, 98);
+      ctx.shadowBlur = 6;
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText(text, 256, 98);
+      ctx.restore();
+
+      return new THREE.CanvasTexture(canvas);
+    }
+
+    function createDestinationRollTexture() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 512;
+      canvas.height = 160;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = '#111310';
+      ctx.fillRect(0, 0, 512, 160);
+      ctx.strokeStyle = '#c89b3c';
+      ctx.lineWidth = 8;
+      ctx.strokeRect(6, 6, 500, 148);
+
+      // 車隊編號 #120
+      ctx.fillStyle = '#facc15';
+      ctx.font = '900 42px sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('120', 26, 62);
+
+      // 目的地牌中英文
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '900 54px "Noto Sans TC", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('銅 鑼 灣', 305, 68);
+
+      ctx.fillStyle = '#fde047';
+      ctx.font = '700 32px sans-serif';
+      ctx.fillText('CAUSEWAY BAY', 275, 125);
+
+      return new THREE.CanvasTexture(canvas);
+    }
+
+    function createStationSignTexture(stop) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 512;
+      canvas.height = 192;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = '#0d3b23';
+      ctx.fillRect(0, 0, 512, 192);
+      ctx.fillStyle = '#f59e0b';
+      ctx.fillRect(0, 0, 512, 26);
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 6;
+      ctx.strokeRect(6, 6, 500, 180);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '900 46px "Noto Sans TC", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(stop.zh, 256, 92);
+
+      ctx.fillStyle = '#fde68a';
+      ctx.font = '700 27px sans-serif';
+      ctx.fillText(stop.en, 256, 148);
+
+      return new THREE.CanvasTexture(canvas);
+    }
+
+    // ============================================================================
+    // 3.5 封面風格 3D 積木微縮人物工廠 (清楚五官、可動手腳、多款服飾與帽髮配件)
+    // ============================================================================
+    let minifigSharedAssets = null;
+
+    // 繪製經典黃色積木人頭部五官貼圖 (512x140 對應圓柱周長與高度比例，無變形)
+    function createMinifigFaceTexture(faceStyle = 0) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 512;
+      canvas.height = 140;
+      const ctx = canvas.getContext('2d');
+
+      // 經典微縮積木暖黃膚色底
+      ctx.fillStyle = '#fbbf24';
+      ctx.fillRect(0, 0, 512, 140);
+
+      const cx = 256; // 對應 CylinderGeometry u=0.5 正前方
+
+      // 腮紅細節 (部分款式)
+      if (faceStyle === 1 || faceStyle === 3) {
+        ctx.fillStyle = 'rgba(244, 63, 94, 0.28)';
+        ctx.beginPath();
+        ctx.arc(cx - 28, 84, 9, 0, Math.PI * 2);
+        ctx.arc(cx + 28, 84, 9, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 眼鏡框 (斯文上班族款式)
+      if (faceStyle === 2) {
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 4;
+        ctx.strokeRect(cx - 33, 44, 26, 24);
+        ctx.strokeRect(cx + 7, 44, 26, 24);
+        ctx.beginPath();
+        ctx.moveTo(cx - 7, 55);
+        ctx.lineTo(cx + 7, 55);
+        ctx.stroke();
+      }
+
+      // 雙眼與高光白點
+      ctx.fillStyle = '#111827';
+      [-19, 19].forEach((dx) => {
+        ctx.beginPath();
+        ctx.arc(cx + dx, 56, 7.2, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(cx + dx - 2.2, 53.5, 2.4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#111827';
+      });
+
+      // 眉毛
+      ctx.strokeStyle = '#291d09';
+      ctx.lineWidth = 3.6;
+      ctx.lineCap = 'round';
+      [-19, 19].forEach((dx, idx) => {
+        const tilt = faceStyle === 4 ? (idx === 0 ? 2 : -2) : 0;
+        ctx.beginPath();
+        ctx.moveTo(cx + dx - 8, 38 + tilt);
+        ctx.quadraticCurveTo(cx + dx, 33, cx + dx + 8, 38 - tilt);
+        ctx.stroke();
+      });
+
+      // 笑容嘴巴
+      ctx.strokeStyle = '#111827';
+      ctx.lineWidth = 4;
+      if (faceStyle === 1) {
+        // 開心露齒笑
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(cx, 84, 15, 0.08 * Math.PI, 0.92 * Math.PI);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      } else {
+        // 經典親切微笑弧線
+        ctx.beginPath();
+        ctx.arc(cx, 80, 14, 0.18 * Math.PI, 0.82 * Math.PI);
+        ctx.stroke();
+      }
+
+      return new THREE.CanvasTexture(canvas);
+    }
+
+    // 繪製多樣化上衣正面服飾貼圖 (西裝領帶、外套、Polo衫、背心、條紋衫、電車車長制服等)
+    function createMinifigTorsoTexture(spec) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 128;
+      canvas.height = 148;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = spec.base;
+      ctx.fillRect(0, 0, 128, 148);
+
+      if (spec.pattern === 'suit') {
+        // 西裝外套 + 白襯衫 + 領帶
+        ctx.fillStyle = '#f8fafc';
+        ctx.beginPath();
+        ctx.moveTo(36, 0);
+        ctx.lineTo(92, 0);
+        ctx.lineTo(64, 78);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = spec.accent;
+        ctx.beginPath();
+        ctx.moveTo(58, 8);
+        ctx.lineTo(70, 8);
+        ctx.lineTo(73, 66);
+        ctx.lineTo(64, 78);
+        ctx.lineTo(55, 66);
+        ctx.closePath();
+        ctx.fill();
+
+        // 口袋巾
+        ctx.fillStyle = spec.accent;
+        ctx.fillRect(84, 46, 22, 7);
+      } else if (spec.pattern === 'jacket') {
+        // 開胸連帽外套 / 夾克 + 內搭T恤
+        ctx.fillStyle = spec.inner || '#fef3c7';
+        ctx.fillRect(42, 0, 44, 148);
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillRect(40, 0, 4, 148);
+        ctx.fillRect(84, 0, 4, 148);
+        // 左右口袋
+        ctx.fillStyle = 'rgba(0,0,0,0.22)';
+        ctx.fillRect(12, 92, 22, 30);
+        ctx.fillRect(94, 92, 22, 30);
+      } else if (spec.pattern === 'polo') {
+        // 翻領 Polo 衫 + 鈕扣 + 胸袋
+        ctx.fillStyle = spec.accent;
+        ctx.beginPath();
+        ctx.moveTo(34, 0);
+        ctx.lineTo(64, 24);
+        ctx.lineTo(44, 30);
+        ctx.closePath();
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(94, 0);
+        ctx.lineTo(64, 24);
+        ctx.lineTo(84, 30);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(59, 22, 10, 40);
+        ctx.fillStyle = spec.accent;
+        ctx.beginPath();
+        ctx.arc(64, 34, 3, 0, Math.PI * 2);
+        ctx.arc(64, 50, 3, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = 'rgba(255,255,255,0.55)';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(82, 52, 24, 26);
+      } else if (spec.pattern === 'stripes') {
+        // 港式休閒橫條紋針織衫
+        ctx.fillStyle = spec.accent;
+        for (let y = 16; y < 140; y += 22) {
+          ctx.fillRect(0, y, 128, 10);
+        }
+        ctx.fillStyle = '#ef4444';
+        ctx.fillRect(36, 0, 56, 10);
+      } else if (spec.pattern === 'vest') {
+        // 背心 + 襯衫 + 證件牌
+        ctx.fillStyle = spec.inner || '#ffffff';
+        ctx.beginPath();
+        ctx.moveTo(38, 0);
+        ctx.lineTo(90, 0);
+        ctx.lineTo(64, 56);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(46, 0);
+        ctx.lineTo(64, 62);
+        ctx.lineTo(82, 0);
+        ctx.stroke();
+
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(53, 62, 22, 28);
+        ctx.fillStyle = '#0284c7';
+        ctx.fillRect(56, 66, 16, 8);
+      } else if (spec.pattern === 'driver') {
+        // 香港電車車長墨綠制服 + 雙排黃銅鈕扣 + 車隊章
+        ctx.fillStyle = '#072e19';
+        ctx.fillRect(36, 0, 56, 16);
+        ctx.strokeStyle = '#fbbf24';
+        ctx.lineWidth = 4;
+        ctx.strokeRect(18, 26, 28, 18);
+
+        ctx.fillStyle = '#fbbf24';
+        [44, 74, 104].forEach((yy) => {
+          ctx.beginPath();
+          ctx.arc(46, yy, 5.2, 0, Math.PI * 2);
+          ctx.arc(82, yy, 5.2, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      }
+
+      // 腰帶細節線
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
+      ctx.fillRect(0, 136, 128, 12);
+
+      return new THREE.CanvasTexture(canvas);
+    }
+
+    function getMinifigSharedAssets() {
+      if (minifigSharedAssets) return minifigSharedAssets;
+
+      const makePlasticMat = (hex, extra = {}) =>
+        new THREE.MeshStandardMaterial({
+          color: hex,
+          roughness: 0.42,
+          metalness: 0.05,
+          emissive: hex,
+          emissiveIntensity: 0.08,
+          ...extra
+        });
+
+      const skinMat = makePlasticMat(0xfbbf24, { emissiveIntensity: 0.12 });
+
+      // 5 款生動表情貼圖材質
+      const faceMats = [0, 1, 2, 3, 4].map((idx) => {
+        const tex = createMinifigFaceTexture(idx);
+        return new THREE.MeshStandardMaterial({
+          map: tex,
+          roughness: 0.4,
+          metalness: 0.04,
+          emissive: 0x3b2806,
+          emissiveIntensity: 0.18
+        });
+      });
+
+      // 10 套不同風格穿搭 (涵蓋上班族、街頭休閒、學生、茶餐廳夥計、電車車長)
+      const outfitDefs = [
+        { base: '#1e3a8a', side: 0x1e3a8a, sleeve: 0x1e3a8a, accent: '#ef4444', pattern: 'suit', shortSleeve: false },
+        { base: '#15803d', side: 0x15803d, sleeve: 0x15803d, inner: '#fef9c3', pattern: 'jacket', shortSleeve: false },
+        { base: '#dc2626', side: 0xdc2626, sleeve: 0xdc2626, accent: '#1e293b', pattern: 'polo', shortSleeve: true },
+        { base: '#d97706', side: 0xd97706, sleeve: 0xf8fafc, inner: '#f8fafc', pattern: 'jacket', shortSleeve: true },
+        { base: '#0284c7', side: 0x0284c7, sleeve: 0x0284c7, inner: '#e0f2fe', pattern: 'vest', shortSleeve: true },
+        { base: '#f8fafc', side: 0xf1f5f9, sleeve: 0x1e293b, accent: '#1e293b', pattern: 'stripes', shortSleeve: false },
+        { base: '#7e22ce', side: 0x7e22ce, sleeve: 0x7e22ce, inner: '#fde047', pattern: 'jacket', shortSleeve: false },
+        { base: '#ea580c', side: 0xea580c, sleeve: 0xea580c, accent: '#ffffff', pattern: 'polo', shortSleeve: true },
+        { base: '#0f766e', side: 0x0f766e, sleeve: 0x0f766e, inner: '#ffffff', pattern: 'vest', shortSleeve: false },
+        { base: '#0e4d2d', side: 0x0e4d2d, sleeve: 0x0e4d2d, accent: '#fbbf24', pattern: 'driver', shortSleeve: false }
+      ];
+
+      const outfits = outfitDefs.map((def) => {
+        const frontTex = createMinifigTorsoTexture(def);
+        const frontMat = new THREE.MeshStandardMaterial({
+          map: frontTex,
+          roughness: 0.44,
+          metalness: 0.05,
+          emissive: 0x1c1c1c,
+          emissiveIntensity: 0.14
+        });
+        const sideMat = makePlasticMat(def.side);
+        const sleeveMat = makePlasticMat(def.sleeve);
+        return {
+          materials: [sideMat, sideMat, sideMat, sideMat, frontMat, sideMat],
+          sleeveMat,
+          shortSleeve: def.shortSleeve
+        };
+      });
+
+      // 多款長褲、鞋履、髮色、帽子與背包材質
+      const trouserMats = [0x1d4ed8, 0x1e293b, 0x92400e, 0x334155, 0x3f6212, 0x312e81].map((c) => makePlasticMat(c));
+      const shoeMats = [0x111827, 0x451a03, 0x374151, 0xf8fafc].map((c) => makePlasticMat(c));
+      const hairMats = [0x18181b, 0x451a03, 0x78350f, 0x27272a].map((c) => makePlasticMat(c));
+      const capMats = [0xdc2626, 0x2563eb, 0x16a34a, 0xf59e0b, 0xf8fafc].map((c) => makePlasticMat(c));
+      const bagMats = [0x9a3412, 0x1e3a8a, 0xb91c1c, 0x365314, 0xd97706].map((c) => makePlasticMat(c));
+      const driverCapNavyMat = makePlasticMat(0x0f172a);
+      const driverVisorMat = makePlasticMat(0x090d16, { roughness: 0.2 });
+      const goldTrimMat = makePlasticMat(0xfacc15, { metalness: 0.6, roughness: 0.25 });
+
+      // 共用輕量化幾何體 (確保近百名角色同場依然維持 60 FPS)
+      minifigSharedAssets = {
+        skinMat,
+        faceMats,
+        outfits,
+        trouserMats,
+        shoeMats,
+        hairMats,
+        capMats,
+        bagMats,
+        driverCapNavyMat,
+        driverVisorMat,
+        goldTrimMat,
+        legGeo: new THREE.BoxGeometry(0.16, 0.47, 0.19),
+        shoeGeo: new THREE.BoxGeometry(0.168, 0.10, 0.245),
+        hipGeo: new THREE.BoxGeometry(0.36, 0.09, 0.20),
+        torsoGeo: new THREE.BoxGeometry(0.40, 0.47, 0.22),
+        fullArmGeo: new THREE.BoxGeometry(0.118, 0.34, 0.13),
+        shortSleeveGeo: new THREE.BoxGeometry(0.126, 0.17, 0.138),
+        forearmGeo: new THREE.BoxGeometry(0.104, 0.18, 0.114),
+        handGeo: new THREE.BoxGeometry(0.096, 0.096, 0.112),
+        neckGeo: new THREE.CylinderGeometry(0.085, 0.085, 0.08, 12),
+        headGeo: new THREE.CylinderGeometry(0.16, 0.16, 0.27, 18),
+        studGeo: new THREE.CylinderGeometry(0.082, 0.082, 0.045, 12),
+        hairTopGeo: new THREE.BoxGeometry(0.35, 0.095, 0.35),
+        hairBackShortGeo: new THREE.BoxGeometry(0.35, 0.18, 0.10),
+        hairBackLongGeo: new THREE.BoxGeometry(0.36, 0.29, 0.11),
+        hairSideGeo: new THREE.BoxGeometry(0.068, 0.20, 0.27),
+        bunGeo: new THREE.SphereGeometry(0.082, 10, 10),
+        capDomeGeo: new THREE.CylinderGeometry(0.168, 0.175, 0.125, 16),
+        capVisorGeo: new THREE.BoxGeometry(0.25, 0.034, 0.16),
+        hatBrimGeo: new THREE.CylinderGeometry(0.255, 0.265, 0.032, 16),
+        officerTopGeo: new THREE.CylinderGeometry(0.195, 0.17, 0.075, 16),
+        backpackGeo: new THREE.BoxGeometry(0.28, 0.31, 0.12),
+        toteBagGeo: new THREE.BoxGeometry(0.08, 0.22, 0.24)
+      };
+
+      return minifigSharedAssets;
+    }
+
+    // 建立單一完整 3D 積木微縮人物 (含雙手、雙腳、五官與不同衣著配件)
+    function createMinifigCharacter(variantIdx = 0, options = {}) {
+      const assets = getMinifigSharedAssets();
+      const root = new THREE.Group();
+
+      const isDriver = Boolean(options.isDriver);
+      const outfitIdx = isDriver ? 9 : (variantIdx % 9);
+      const outfit = assets.outfits[outfitIdx];
+      const trouserMat = isDriver
+        ? assets.trouserMats[1]
+        : assets.trouserMats[(variantIdx * 3) % assets.trouserMats.length];
+      const shoeMat = isDriver
+        ? assets.shoeMats[0]
+        : assets.shoeMats[(variantIdx + 1) % assets.shoeMats.length];
+      const faceMat = isDriver
+        ? assets.faceMats[4]
+        : assets.faceMats[variantIdx % assets.faceMats.length];
+
+      // 1. 左右雙腳與鞋子 (可獨立前後邁步或彎曲坐下)
+      const leftLegPivot = new THREE.Group();
+      leftLegPivot.position.set(-0.102, 0.58, 0);
+      const leftLeg = new THREE.Mesh(assets.legGeo, trouserMat);
+      leftLeg.position.set(0, -0.24, 0);
+      const leftShoe = new THREE.Mesh(assets.shoeGeo, shoeMat);
+      leftShoe.position.set(0, -0.53, 0.025);
+      leftLegPivot.add(leftLeg, leftShoe);
+
+      const rightLegPivot = new THREE.Group();
+      rightLegPivot.position.set(0.102, 0.58, 0);
+      const rightLeg = new THREE.Mesh(assets.legGeo, trouserMat);
+      rightLeg.position.set(0, -0.24, 0);
+      const rightShoe = new THREE.Mesh(assets.shoeGeo, shoeMat);
+      rightShoe.position.set(0, -0.53, 0.025);
+      rightLegPivot.add(rightLeg, rightShoe);
+
+      // 腰部連接塊與印花上衣軀幹
+      const hipMesh = new THREE.Mesh(assets.hipGeo, trouserMat);
+      hipMesh.position.set(0, 0.62, 0);
+
+      const torsoMesh = new THREE.Mesh(assets.torsoGeo, outfit.materials);
+      torsoMesh.position.set(0, 0.895, 0);
+
+      root.add(leftLegPivot, rightLegPivot, hipMesh, torsoMesh);
+
+      // 背部書包/背包配件
+      if (!isDriver && !options.seated && options.hasBag) {
+        const bagMat = assets.bagMats[variantIdx % assets.bagMats.length];
+        const backpack = new THREE.Mesh(assets.backpackGeo, bagMat);
+        backpack.position.set(0, 0.90, -0.165);
+        root.add(backpack);
+      }
+
+      // 2. 左右雙手 (長袖或短袖露出黃色手臂 + 經典黃色積木手掌)
+      const buildArm = (isLeft) => {
+        const pivot = new THREE.Group();
+        pivot.position.set(isLeft ? -0.258 : 0.258, 1.085, 0);
+        pivot.rotation.z = isLeft ? -0.085 : 0.085;
+
+        if (outfit.shortSleeve) {
+          const sleeve = new THREE.Mesh(assets.shortSleeveGeo, outfit.sleeveMat);
+          sleeve.position.set(0, -0.08, 0);
+          const forearm = new THREE.Mesh(assets.forearmGeo, assets.skinMat);
+          forearm.position.set(0, -0.245, 0);
+          pivot.add(sleeve, forearm);
+        } else {
+          const fullArm = new THREE.Mesh(assets.fullArmGeo, outfit.sleeveMat);
+          fullArm.position.set(0, -0.165, 0);
+          pivot.add(fullArm);
+        }
+
+        const hand = new THREE.Mesh(assets.handGeo, assets.skinMat);
+        hand.position.set(0, -0.375, 0.01);
+        pivot.add(hand);
+
+        return pivot;
+      };
+
+      const leftArmPivot = buildArm(true);
+      const rightArmPivot = buildArm(false);
+
+      // 部分途人手提公事包或購物袋
+      if (!isDriver && !options.seated && options.hasHandbag) {
+        const bagMat = assets.bagMats[(variantIdx + 2) % assets.bagMats.length];
+        const tote = new THREE.Mesh(assets.toteBagGeo, bagMat);
+        tote.position.set(0.035, -0.49, 0.02);
+        rightArmPivot.add(tote);
+      }
+
+      root.add(leftArmPivot, rightArmPivot);
+
+      // 3. 頭部五官與多款髮型 / 帽子
+      const headGroup = new THREE.Group();
+      headGroup.position.set(0, 1.13, 0);
+
+      const neck = new THREE.Mesh(assets.neckGeo, assets.skinMat);
+      neck.position.y = 0.035;
+
+      // CylinderGeometry 側面使用五官貼圖，上下頂底使用純黃膚色避免貼圖收縮
+      const headMesh = new THREE.Mesh(assets.headGeo, [faceMat, assets.skinMat, assets.skinMat]);
+      headMesh.position.y = 0.20;
+      headMesh.rotation.y = Math.PI; // 令 u=0.5 五官朝向 +Z 正前方
+
+      headGroup.add(neck, headMesh);
+
+      // 髮型與帽飾變化
+      if (isDriver) {
+        // 香港電車車長深藍金邊大蓋帽
+        const band = new THREE.Mesh(assets.capDomeGeo, assets.goldTrimMat);
+        band.scale.set(1.01, 0.45, 1.01);
+        band.position.y = 0.335;
+        const crown = new THREE.Mesh(assets.officerTopGeo, assets.driverCapNavyMat);
+        crown.position.y = 0.385;
+        const visor = new THREE.Mesh(assets.capVisorGeo, assets.driverVisorMat);
+        visor.position.set(0, 0.315, 0.13);
+        visor.rotation.x = 0.14;
+        headGroup.add(band, crown, visor);
+      } else {
+        const headStyle = variantIdx % 6;
+        const hairMat = assets.hairMats[variantIdx % assets.hairMats.length];
+        const capMat = assets.capMats[variantIdx % assets.capMats.length];
+
+        if (headStyle === 0 || headStyle === 4) {
+          // 俐落短髮造型
+          const topHair = new THREE.Mesh(assets.hairTopGeo, hairMat);
+          topHair.position.y = 0.35;
+          const backHair = new THREE.Mesh(assets.hairBackShortGeo, hairMat);
+          backHair.position.set(0, 0.255, -0.135);
+          const sideL = new THREE.Mesh(assets.hairSideGeo, hairMat);
+          sideL.position.set(-0.155, 0.25, -0.01);
+          const sideR = sideL.clone();
+          sideR.position.x = 0.155;
+          headGroup.add(topHair, backHair, sideL, sideR);
+        } else if (headStyle === 1) {
+          // 彩色鴨舌運動帽
+          const dome = new THREE.Mesh(assets.capDomeGeo, capMat);
+          dome.position.y = 0.345;
+          const stud = new THREE.Mesh(assets.studGeo, capMat);
+          stud.position.y = 0.415;
+          const visor = new THREE.Mesh(assets.capVisorGeo, capMat);
+          visor.position.set(0, 0.305, 0.14);
+          visor.rotation.x = 0.1;
+          headGroup.add(dome, stud, visor);
+        } else if (headStyle === 2) {
+          // 齊肩長髮 / Bob 髮型 (可加丸子髮髻)
+          const topHair = new THREE.Mesh(assets.hairTopGeo, hairMat);
+          topHair.position.y = 0.35;
+          const backLong = new THREE.Mesh(assets.hairBackLongGeo, hairMat);
+          backLong.position.set(0, 0.20, -0.14);
+          const sideL = new THREE.Mesh(assets.hairSideGeo, hairMat);
+          sideL.position.set(-0.16, 0.21, 0.01);
+          const sideR = sideL.clone();
+          sideR.position.x = 0.16;
+          headGroup.add(topHair, backLong, sideL, sideR);
+
+          if (variantIdx % 2 === 0) {
+            const bun = new THREE.Mesh(assets.bunGeo, hairMat);
+            bun.position.set(0, 0.42, -0.10);
+            headGroup.add(bun);
+          }
+        } else if (headStyle === 3) {
+          // 休閒漁夫帽 / 闊邊紳士帽
+          const brim = new THREE.Mesh(assets.hatBrimGeo, capMat);
+          brim.position.y = 0.315;
+          const crown = new THREE.Mesh(assets.capDomeGeo, capMat);
+          crown.position.y = 0.375;
+          headGroup.add(brim, crown);
+        } else {
+          // 經典積木頂扣 + 工程安全帽或輕便報童帽
+          const dome = new THREE.Mesh(assets.capDomeGeo, assets.capMats[3]);
+          dome.position.y = 0.345;
+          const brim = new THREE.Mesh(assets.capVisorGeo, assets.capMats[3]);
+          brim.position.set(0, 0.308, 0.12);
+          headGroup.add(dome, brim);
+        }
+      }
+
+      root.add(headGroup);
+
+      // 坐姿設定 (用於雙層電車上下層座位乘客)
+      if (options.seated) {
+        leftLegPivot.rotation.x = -Math.PI / 2;
+        rightLegPivot.rotation.x = -Math.PI / 2;
+        leftArmPivot.rotation.x = -0.42;
+        rightArmPivot.rotation.x = -0.42;
+      }
+
+      return {
+        root,
+        headGroup,
+        leftArmPivot,
+        rightArmPivot,
+        leftLegPivot,
+        rightLegPivot
+      };
+    }
+
+    // ============================================================================
+    // 4. Three.js 場景、軌道曲線、城市建築 InstancedMesh 與雙層電車模型
+    // ============================================================================
+    let scene, camera, renderer;
+    let clock = new THREE.Clock();
+
+    // 光源與環境狀態
+    let ambientLight, hemiLight, sunLight;
+    let tramHeadLightSpot, tramHeadLightGlowMat, tramInteriorLight;
+    let streetLampMat, neonMaterials = [], commercialMat, tongLauMat;
+    const WEATHER_MODES = ['day', 'dusk', 'night'];
+    let currentWeatherMode = 'day'; // 每次載入與重新發車時自動隨機決定
+
+    // 小地圖狀態 ('overview': 全線總覽, 'radar': 周邊 300m 雷達)
+    let minimapMode = 'overview';
+    let minimapTrackPoints = [];
+
+    // 軌道曲線與弧長映射
+    let trackCurve = null;
+    let totalTrackLength = 1;
+    const WIRE_HEIGHT = 5.65;
+    const TRAM_GAUGE = 1.067; // 香港電車真實窄軌軌距 1067mm (3呎6吋)
+
+    // 世界動態物件群組
+    let worldGroup = null;
+    let tramRoot = null;
+    let tramBodyTiltGroup = null;
+    let trolleyPolePivot = null;
+    let doorPanels = [];
+    let controllerHandleMesh = null;
+    let tramDriverFig = null;
+    let tramOnboardFigs = [];
+    let tramCabinSlots = [];
+    let tramPassengers = [];
+    let tramDynamicPaxGroup = null;
+    let seatsFullNotified = false;
+
+    // 各站候車人數與預計落車人數 (西港城起點已有初始乘客，波斯富街總站純落車)
+    const STOP_WAITING_COUNTS = [0, 5, 6, 6, 5, 6, 5, 3, 0];
+    const STOP_ALIGHT_COUNTS = [0, 1, 1, 1, 2, 3, 3, 4, 8];
+
+    // 交通與行人系統
+    const trafficVehicles = [];
+    const pedestrians = [];
+    const stationPassengerGroups = [];
+
+    // 遊戲物理與操作狀態
+    const gameState = {
+      running: false,
+      finished: false,
+      s: 24.0,              // 電車中心沿軌道弧長距離 (公尺)
+      speed: 0.0,           // 公尺/秒 (m/s)
+      accel: 0.0,           // 當前加速度 (m/s^2)
+      notch: 0,             // -5(EB), -4..-1(B4..B1), 0(N), 1..4(P1..P4)
+      doorOpen: false,
+      doorAnim: 0,          // 0=關, 1=開
+      boardingActive: false,
+      boardingProgress: 0,
+      currentBoardingStop: null,
+      stopBoardTarget: 0,
+      stopBoardDone: 0,
+      stopAlightTarget: 0,
+      stopAlightDone: 0,
+      boardingFallbackTimer: 0,
+      nextStopIdx: 1,
+      score: 0,
+      satisfaction: 100,
+      stopsCompleted: 1,    // 起點西港城已發車
+      cameraMode: 1,        // 0: 駕駛室第一人稱, 1: 車尾追隨視角, 2: 高空俯瞰視角
+      lastRailJointIndex: 0,
+      pitchAngle: 0,
+      rollAngle: 0,
+      gisSourceLabel: '內建真實 WGS84 座標'
+    };
+
+    // 滑鼠自由環視偏移角度
+    const lookOffset = { yaw: 0, pitch: 0, dragging: false, lastX: 0, lastY: 0 };
+
+    function initThreeScene() {
+      const container = document.getElementById('canvas-container');
+      scene = new THREE.Scene();
+      scene.fog = new THREE.FogExp2(0x0b1324, 0.0017);
+
+      camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.25, 1600);
+
+      renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      container.appendChild(renderer.domElement);
+
+      // 環境與太陽光
+      ambientLight = new THREE.AmbientLight(0x404b68, 0.7);
+      scene.add(ambientLight);
+
+      hemiLight = new THREE.HemisphereLight(0x8bb7ff, 0x1f2421, 0.6);
+      scene.add(hemiLight);
+
+      sunLight = new THREE.DirectionalLight(0xfff1d6, 0.85);
+      sunLight.position.set(160, 260, 120);
+      scene.add(sunLight);
+
+      // 建立共用建築材質
+      const commTex = createBuildingFacadeTexture('commercial');
+      commercialMat = new THREE.MeshStandardMaterial({
+        map: commTex,
+        emissiveMap: commTex,
+        emissive: new THREE.Color(0xffdfa8),
+        emissiveIntensity: 0.85,
+        roughness: 0.3,
+        metalness: 0.5
+      });
+
+      const tongTex = createBuildingFacadeTexture('tonglau');
+      tongLauMat = new THREE.MeshStandardMaterial({
+        map: tongTex,
+        emissiveMap: tongTex,
+        emissive: new THREE.Color(0xffb86b),
+        emissiveIntensity: 0.65,
+        roughness: 0.8,
+        metalness: 0.1
+      });
+
+      streetLampMat = new THREE.MeshBasicMaterial({ color: 0xffdf8e });
+
+      // 預設先以內建真實經緯度建構世界
+      buildHongKongWorld(FALLBACK_TRAM_TRACK_LATLON, []);
+      buildDoubleDeckerTram();
+      randomizeWeatherAtmosphere();
+
+      window.addEventListener('resize', onWindowResize);
+      setupCameraMouseDrag(renderer.domElement);
+    }
+
+    // 依距離查表取得軌道座標與切線向量
+    function getTrackSampleAtDistance(distMeters) {
+      const clamped = Math.max(0, Math.min(totalTrackLength, distMeters));
+      const u = clamped / totalTrackLength;
+      const point = trackCurve.getPointAt(u);
+      const tangent = trackCurve.getTangentAt(u).normalize();
+      const right = new THREE.Vector3(-tangent.z, 0, tangent.x).normalize();
+      return { point, tangent, right, u };
+    }
+
+    // 將多個獨立 BufferGeometry 合批為單一 Mesh 以確保 60FPS 高效渲染
+    function mergeSimpleGeometries(geometries) {
+      let totalVerts = 0;
+      let totalIndices = 0;
+      geometries.forEach((g) => {
+        totalVerts += g.attributes.position.count;
+        totalIndices += g.index ? g.index.count : g.attributes.position.count;
+      });
+
+      const positions = new Float32Array(totalVerts * 3);
+      const normals = new Float32Array(totalVerts * 3);
+      const uvs = new Float32Array(totalVerts * 2);
+      const indices = new Uint32Array(totalIndices);
+
+      let vOffset = 0;
+      let iOffset = 0;
+
+      geometries.forEach((g) => {
+        const pos = g.attributes.position.array;
+        const norm = g.attributes.normal.array;
+        const uv = g.attributes.uv ? g.attributes.uv.array : null;
+        const vCount = g.attributes.position.count;
+
+        positions.set(pos, vOffset * 3);
+        normals.set(norm, vOffset * 3);
+        if (uv) uvs.set(uv, vOffset * 2);
+
+        if (g.index) {
+          const idxArr = g.index.array;
+          for (let i = 0; i < idxArr.length; i++) {
+            indices[iOffset + i] = idxArr[i] + vOffset;
+          }
+          iOffset += idxArr.length;
+        } else {
+          for (let i = 0; i < vCount; i++) {
+            indices[iOffset + i] = i + vOffset;
+          }
+          iOffset += vCount;
+        }
+        vOffset += vCount;
+        g.dispose();
+      });
+
+      const merged = new THREE.BufferGeometry();
+      merged.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      merged.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
+      merged.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+      merged.setIndex(new THREE.BufferAttribute(indices, 1));
+      return merged;
+    }
+
+    // 建立整座香港島電車走廊世界 (軌道、馬路、電纜、車站、地標、大廈、霓虹招牌、交通)
+    function buildHongKongWorld(trackLatLonList, osmBuildings) {
+      if (worldGroup) {
+        scene.remove(worldGroup);
+      }
+      worldGroup = new THREE.Group();
+      scene.add(worldGroup);
+      neonMaterials = [];
+      trafficVehicles.length = 0;
+      pedestrians.length = 0;
+      stationPassengerGroups.length = 0;
+
+      // 1. 建立 CatmullRom 軌道曲線
+      const trackPoints3D = trackLatLonList.map(([lat, lon]) => latLonToXZ(lat, lon));
+      trackCurve = new THREE.CatmullRomCurve3(trackPoints3D, false, 'centripetal', 0.35);
+      trackCurve.arcLengthDivisions = 2400;
+      totalTrackLength = trackCurve.getLength();
+
+      // 計算每個真實車站對應的軌道弧長距離 s
+      const sampleCount = 1600;
+      const curveSamples = [];
+      for (let i = 0; i <= sampleCount; i++) {
+        const s = (i / sampleCount) * totalTrackLength;
+        curveSamples.push({ s, pt: trackCurve.getPointAt(i / sampleCount) });
+      }
+
+      TRAM_STOPS_DATA.forEach((stop, idx) => {
+        const targetXZ = latLonToXZ(stop.lat, stop.lon);
+        let bestS = 0;
+        let minDist = Infinity;
+        for (const smp of curveSamples) {
+          const d = smp.pt.distanceToSquared(targetXZ);
+          if (d < minDist) {
+            minDist = d;
+            bestS = smp.s;
+          }
+        }
+        stop.s = Math.max(24, Math.min(totalTrackLength - 28, bestS));
+        stop.posXZ = trackCurve.getPointAt(stop.s / totalTrackLength);
+        stop.boarded = idx === 0;
+      });
+      TRAM_STOPS_DATA.sort((a, b) => a.s - b.s);
+
+      // 預先抽樣小地圖使用的平滑軌道座標點
+      minimapTrackPoints = [];
+      const miniSteps = 180;
+      for (let i = 0; i <= miniSteps; i++) {
+        const s = (i / miniSteps) * totalTrackLength;
+        const pt = trackCurve.getPointAt(i / miniSteps);
+        minimapTrackPoints.push({ s, x: pt.x, z: pt.z });
+      }
+
+      // 2. 地面底板與維港遠景海面
+      const groundGeo = new THREE.PlaneGeometry(6500, 4500);
+      const groundMat = new THREE.MeshLambertMaterial({ color: 0x1a1e22 });
+      const groundMesh = new THREE.Mesh(groundGeo, groundMat);
+      groundMesh.rotation.x = -Math.PI / 2;
+      groundMesh.position.y = -0.08;
+      worldGroup.add(groundMesh);
+
+      const harbourGeo = new THREE.PlaneGeometry(6500, 1400);
+      const harbourMat = new THREE.MeshStandardMaterial({ color: 0x0b253c, roughness: 0.25, metalness: 0.7 });
+      const harbourMesh = new THREE.Mesh(harbourGeo, harbourMat);
+      harbourMesh.rotation.x = -Math.PI / 2;
+      harbourMesh.position.set(0, -0.05, -920);
+      worldGroup.add(harbourMesh);
+
+      // 3. 沿軌道生成柏油馬路、行人路、雙向雙軌鋼軌與路面雙白線
+      buildRoadAndRailsRibbon();
+
+      // 4. 架空電纜、橫向懸索與電線桿/街燈 (InstancedMesh)
+      buildOverheadWiresAndPoles();
+
+      // 5. 沿途 9 座真實港式電車站亭、黃線停靠區與候車乘客
+      buildTramStations();
+
+      // 6. 香港地標建築 (西港城紅磚大樓、中銀大廈幾何塔、匯豐總行、中環中心、鵝頸橋行車天橋)
+      buildSignatureLandmarks();
+
+      // 7. 沿街密集高樓商廈、灣仔/上環騎樓唐樓與繁體字霓虹燈招牌
+      buildCityBuildingsAndNeon(osmBuildings);
+
+      // 8. 生成香港紅色的士、雙層巴士與行人
+      spawnHongKongTraffic();
+    }
+
+    // 建構連續平滑的馬路帶、行人路與東/西行雙向鋼軌
+    function buildRoadAndRailsRibbon() {
+      const steps = Math.floor(totalTrackLength / 4);
+      const buildRibbon = (offsetLeft, offsetRight, yHeight) => {
+        const positions = new Float32Array((steps + 1) * 2 * 3);
+        const normals = new Float32Array((steps + 1) * 2 * 3);
+        const uvs = new Float32Array((steps + 1) * 2 * 2);
+        const indices = [];
+
+        for (let i = 0; i <= steps; i++) {
+          const s = (i / steps) * totalTrackLength;
+          const { point, right } = getTrackSampleAtDistance(s);
+
+          const pL = point.clone().addScaledVector(right, offsetLeft);
+          const pR = point.clone().addScaledVector(right, offsetRight);
+
+          const vIdx = i * 2;
+          positions[vIdx * 3] = pL.x;
+          positions[vIdx * 3 + 1] = yHeight;
+          positions[vIdx * 3 + 2] = pL.z;
+
+          positions[(vIdx + 1) * 3] = pR.x;
+          positions[(vIdx + 1) * 3 + 1] = yHeight;
+          positions[(vIdx + 1) * 3 + 2] = pR.z;
+
+          normals[vIdx * 3 + 1] = 1;
+          normals[(vIdx + 1) * 3 + 1] = 1;
+
+          uvs[vIdx * 2] = 0;
+          uvs[vIdx * 2 + 1] = s * 0.1;
+          uvs[(vIdx + 1) * 2] = 1;
+          uvs[(vIdx + 1) * 2 + 1] = s * 0.1;
+
+          if (i < steps) {
+            const a = i * 2;
+            const b = i * 2 + 1;
+            const c = (i + 1) * 2;
+            const d = (i + 1) * 2 + 1;
+            indices.push(a, c, b, b, c, d);
+          }
+        }
+
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+        geo.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
+        geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+        geo.setIndex(indices);
+        return geo;
+      };
+
+      // 柏油主車道 (涵蓋東行軌、西行軌及左右汽車道)
+      const asphaltMat = new THREE.MeshStandardMaterial({ color: 0x26292e, roughness: 0.88 });
+      worldGroup.add(new THREE.Mesh(buildRibbon(-9.5, 13.0, 0.0), asphaltMat));
+
+      // 左右兩側港式磚紅色/灰色行人路
+      const pavementMat = new THREE.MeshLambertMaterial({ color: 0x6b5b57 });
+      worldGroup.add(new THREE.Mesh(buildRibbon(-15.5, -9.5, 0.14), pavementMat));
+      worldGroup.add(new THREE.Mesh(buildRibbon(13.0, 19.0, 0.14), pavementMat));
+
+      // 中央分隔雙白線
+      const whiteLineMat = new THREE.MeshBasicMaterial({ color: 0xe2e8f0 });
+      worldGroup.add(new THREE.Mesh(buildRibbon(1.68, 1.82, 0.018), whiteLineMat));
+      worldGroup.add(new THREE.Mesh(buildRibbon(1.92, 2.06, 0.018), whiteLineMat));
+
+      // 東行線雙鋼軌 (玩家行駛軌道: 中心 0) 與對向西行線雙鋼軌 (中心 +3.6m)
+      const railMat = new THREE.MeshStandardMaterial({ color: 0xbac4cf, metalness: 0.85, roughness: 0.25 });
+      const halfG = TRAM_GAUGE / 2;
+      const railOffsets = [-halfG, halfG, 3.6 - halfG, 3.6 + halfG];
+      const railGeos = railOffsets.map((off) => buildRibbon(off - 0.045, off + 0.045, 0.032));
+      worldGroup.add(new THREE.Mesh(mergeSimpleGeometries(railGeos), railMat));
+
+      // 軌枕細節 (InstancedMesh)
+      const sleeperCount = Math.floor(totalTrackLength / 1.4);
+      const sleeperGeo = new THREE.BoxGeometry(1.55, 0.02, 0.22);
+      const sleeperMat = new THREE.MeshLambertMaterial({ color: 0x373432 });
+      const sleeperInst = new THREE.InstancedMesh(sleeperGeo, sleeperMat, sleeperCount * 2);
+      const dummy = new THREE.Object3D();
+      let idx = 0;
+      for (let i = 0; i < sleeperCount; i++) {
+        const s = i * 1.4 + 0.5;
+        const { point, tangent, right } = getTrackSampleAtDistance(s);
+        const yaw = Math.atan2(tangent.x, tangent.z);
+
+        // 東行軌枕
+        dummy.position.set(point.x, 0.01, point.z);
+        dummy.rotation.set(0, yaw, 0);
+        dummy.updateMatrix();
+        sleeperInst.setMatrixAt(idx++, dummy.matrix);
+
+        // 西行軌枕
+        const pW = point.clone().addScaledVector(right, 3.6);
+        dummy.position.set(pW.x, 0.01, pW.z);
+        dummy.updateMatrix();
+        sleeperInst.setMatrixAt(idx++, dummy.matrix);
+      }
+      worldGroup.add(sleeperInst);
+    }
+
+    // 建構架空電纜與墨綠色電線桿/街燈
+    function buildOverheadWiresAndPoles() {
+      const wirePointsEast = [];
+      const wirePointsWest = [];
+      const spanPoints = [];
+      const step = 12;
+
+      const polePositions = [];
+      for (let s = 0; s <= totalTrackLength; s += step) {
+        const { point, tangent, right } = getTrackSampleAtDistance(s);
+        wirePointsEast.push(new THREE.Vector3(point.x, WIRE_HEIGHT, point.z));
+
+        const pWest = point.clone().addScaledVector(right, 3.6);
+        wirePointsWest.push(new THREE.Vector3(pWest.x, WIRE_HEIGHT, pWest.z));
+
+        if (Math.round(s / step) % 2 === 0) {
+          const pLeft = point.clone().addScaledVector(right, -9.8);
+          const pRight = point.clone().addScaledVector(right, 13.3);
+          spanPoints.push(
+            new THREE.Vector3(pLeft.x, WIRE_HEIGHT + 0.15, pLeft.z),
+            new THREE.Vector3(pRight.x, WIRE_HEIGHT + 0.15, pRight.z)
+          );
+          polePositions.push({ left: pLeft, right: pRight, yaw: Math.atan2(tangent.x, tangent.z) });
+        }
+      }
+
+      const wireMat = new THREE.LineBasicMaterial({ color: 0x94a3b8 });
+      worldGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(wirePointsEast), wireMat));
+      worldGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(wirePointsWest), wireMat));
+
+      const spanGeo = new THREE.BufferGeometry().setFromPoints(spanPoints);
+      worldGroup.add(new THREE.LineSegments(spanGeo, new THREE.LineBasicMaterial({ color: 0x64748b })));
+
+      // 兩側電車電線桿與街燈燈泡 InstancedMesh
+      const poleGeo = new THREE.CylinderGeometry(0.11, 0.15, 7.2, 8);
+      const poleMat = new THREE.MeshLambertMaterial({ color: 0x1d3f2c });
+      const lampGeo = new THREE.BoxGeometry(0.65, 0.16, 0.32);
+
+      const poleInst = new THREE.InstancedMesh(poleGeo, poleMat, polePositions.length * 2);
+      const lampInst = new THREE.InstancedMesh(lampGeo, streetLampMat, polePositions.length * 2);
+
+      const dummy = new THREE.Object3D();
+      let pIdx = 0;
+      polePositions.forEach(({ left, right, yaw }) => {
+        [
+          { pos: left, inward: 0.7 },
+          { pos: right, inward: -0.7 }
+        ].forEach((side) => {
+          dummy.position.set(side.pos.x, 3.6, side.pos.z);
+          dummy.rotation.set(0, yaw, 0);
+          dummy.updateMatrix();
+          poleInst.setMatrixAt(pIdx, dummy.matrix);
+
+          dummy.position.set(
+            side.pos.x - Math.cos(yaw) * side.inward,
+            6.9,
+            side.pos.z + Math.sin(yaw) * side.inward
+          );
+          dummy.updateMatrix();
+          lampInst.setMatrixAt(pIdx, dummy.matrix);
+          pIdx++;
+        });
+      });
+
+      worldGroup.add(poleInst);
+      worldGroup.add(lampInst);
+    }
+
+    // 建構 9 座真實港式綠色電車站亭、地面黃色停靠區標線與候車 3D 乘客
+    function buildTramStations() {
+      const shelterGreenMat = new THREE.MeshStandardMaterial({ color: 0x0e4d2d, roughness: 0.5 });
+      const platformMat = new THREE.MeshLambertMaterial({ color: 0x94a3b8 });
+      const yellowLineMat = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
+
+      TRAM_STOPS_DATA.forEach((stop) => {
+        const { point, tangent, right } = getTrackSampleAtDistance(stop.s);
+        const yaw = Math.atan2(tangent.x, tangent.z);
+
+        const stationGroup = new THREE.Group();
+        stationGroup.position.copy(point);
+        stationGroup.rotation.y = yaw;
+
+        // 1. 地面黃色車站停靠區標線 (±8.5m 停靠區)
+        const borderFront = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.025, 0.22), yellowLineMat);
+        borderFront.position.set(0, 0.02, 8.2);
+        const borderRear = borderFront.clone();
+        borderRear.position.set(0, 0.02, -8.2);
+        const borderRight = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.025, 16.6), yellowLineMat);
+        borderRight.position.set(1.05, 0.02, 0);
+        stationGroup.add(borderFront, borderRear, borderRight);
+
+        // 2. 左側安全島月台 (加長至 18m 確保前後車門與排隊隊伍均位於安全島上)
+        const island = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.24, 18.0), platformMat);
+        island.position.set(-2.15, 0.12, 0);
+        stationGroup.add(island);
+
+        // 墨綠色候車亭頂蓋與立柱
+        const roof = new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.16, 8.2), shelterGreenMat);
+        roof.position.set(-2.15, 2.85, 0);
+        stationGroup.add(roof);
+
+        [-3.4, 0, 3.4].forEach((zOff) => {
+          const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 2.7, 8), shelterGreenMat);
+          pillar.position.set(-2.75, 1.48, zOff);
+          stationGroup.add(pillar);
+        });
+
+        // 發光中英文站名牌
+        const signTex = createStationSignTexture(stop);
+        const signMat = new THREE.MeshBasicMaterial({ map: signTex });
+        const signBoard = new THREE.Mesh(new THREE.BoxGeometry(1.65, 0.64, 0.12), signMat);
+        signBoard.position.set(-2.15, 2.38, 3.8);
+        stationGroup.add(signBoard);
+
+        // 月台後半段單列排隊候車乘客群 (對準電車後方上車門位置依序排隊)
+        const paxGroup = new THREE.Group();
+        paxGroup.visible = !stop.boarded;
+        const stationFigs = [];
+        const waitingCount = STOP_WAITING_COUNTS[stop.id] !== undefined ? STOP_WAITING_COUNTS[stop.id] : 4;
+
+        for (let p = 0; p < waitingCount; p++) {
+          const variantSeed = stop.id * 11 + p * 3 + 2;
+          const hasBag = p % 2 === 0;
+          const hasHandbag = p % 3 === 1;
+          const fig = createMinifigCharacter(variantSeed, { hasBag, hasHandbag });
+
+          // 在後門候車位置 (z ≈ -2.9 起往車尾方向) 排成單列
+          const baseX = -1.92;
+          const baseZ = -2.9 - p * 0.82;
+          const baseRotY = Math.PI * 0.65;
+
+          fig.root.position.set(baseX, 0.24, baseZ);
+          fig.root.rotation.y = baseRotY;
+          paxGroup.add(fig.root);
+
+          stationFigs.push({
+            ...fig,
+            variantSeed,
+            hasBag,
+            hasHandbag,
+            baseX,
+            baseZ,
+            baseRotY,
+            queueIdx: p,
+            boarded: false,
+            enteringDoor: false,
+            waver: p === 0,
+            phase: p * 1.35 + stop.id
+          });
+        }
+
+        // 前門落車乘客踏上月台後步行離開的專屬群組
+        const alightingGroup = new THREE.Group();
+        stationGroup.add(paxGroup, alightingGroup);
+
+        stationPassengerGroups.push({
+          stopId: stop.id,
+          stopS: stop.s,
+          group: paxGroup,
+          figures: stationFigs,
+          alightingGroup,
+          alightingWalkers: [],
+          rearDoorZ: -3.35,
+          frontDoorZ: 3.35
+        });
+
+        worldGroup.add(stationGroup);
+      });
+    }
+
+    // 建構香港著名地標建築 (西港城、中銀大廈、匯豐總行、中環中心、鵝頸橋天橋)
+    function buildSignatureLandmarks() {
+      HK_LANDMARKS.forEach((lm) => {
+        const pos = latLonToXZ(lm.lat, lm.lon);
+
+        if (lm.type === 'edwardian') {
+          // 上環西港城愛德華式紅磚大樓
+          const g = new THREE.Group();
+          const brickMat = new THREE.MeshStandardMaterial({ color: 0x8c2d23, roughness: 0.75 });
+          const trimMat = new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.6 });
+          const base = new THREE.Mesh(new THREE.BoxGeometry(34, 16, 26), brickMat);
+          base.position.y = 8;
+          const band1 = new THREE.Mesh(new THREE.BoxGeometry(34.6, 1.1, 26.6), trimMat);
+          band1.position.y = 6;
+          const band2 = band1.clone();
+          band2.position.y = 12;
+          const turret = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 4.2, 22, 12), brickMat);
+          turret.position.set(14, 11, 10);
+          const dome = new THREE.Mesh(new THREE.ConeGeometry(4.8, 5.5, 12), new THREE.MeshLambertMaterial({ color: 0x334155 }));
+          dome.position.set(14, 24.5, 10);
+          g.add(base, band1, band2, turret, dome);
+          g.position.set(pos.x - 24, 0, pos.z - 12);
+          worldGroup.add(g);
+        } else if (lm.type === 'boc') {
+          // 中銀大廈 (貝聿銘經典幾何稜柱玻璃塔 + 白色交叉桁架)
+          const g = new THREE.Group();
+          const glassMat = new THREE.MeshStandardMaterial({
+            color: 0x38bdf8,
+            emissive: 0x0c4a6e,
+            emissiveIntensity: 0.7,
+            metalness: 0.85,
+            roughness: 0.15
+          });
+          const heights = [110, 145, 180, 225];
+          const offsets = [[-8, -8], [8, -8], [-8, 8], [8, 8]];
+          heights.forEach((h, idx) => {
+            const prism = new THREE.Mesh(new THREE.BoxGeometry(16, h, 16), glassMat);
+            prism.position.set(offsets[idx][0], h / 2, offsets[idx][1]);
+            g.add(prism);
+          });
+          // 頂部雙天線
+          const mastMat = new THREE.MeshBasicMaterial({ color: 0xe0f2fe });
+          const mast1 = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.5, 38, 6), mastMat);
+          mast1.position.set(8, 244, 8);
+          g.add(mast1);
+
+          g.position.set(pos.x, 0, pos.z + 46);
+          worldGroup.add(g);
+        } else if (lm.type === 'hsbc') {
+          // 中環匯豐總行大廈外露鋼構風格高樓
+          const g = new THREE.Group();
+          const bodyMat = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.7, roughness: 0.3 });
+          const trussMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+          const mainBlock = new THREE.Mesh(new THREE.BoxGeometry(42, 118, 28), commercialMat);
+          mainBlock.position.y = 59;
+          g.add(mainBlock);
+          [-19, 0, 19].forEach((xOff) => {
+            const mast = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 124, 8), bodyMat);
+            mast.position.set(xOff, 62, -14.5);
+            g.add(mast);
+          });
+          [35, 72, 108].forEach((yOff) => {
+            const beam = new THREE.Mesh(new THREE.BoxGeometry(43, 2.2, 30), trussMat);
+            beam.position.y = yOff;
+            g.add(beam);
+          });
+          g.position.set(pos.x, 0, pos.z + 42);
+          worldGroup.add(g);
+        } else if (lm.type === 'thecenter') {
+          // 中環中心霓虹頂冠摩天大樓
+          const tower = new THREE.Mesh(new THREE.BoxGeometry(36, 175, 36), commercialMat);
+          tower.position.set(pos.x, 87.5, pos.z + 44);
+          const crownMat = new THREE.MeshBasicMaterial({ color: 0x22d3ee });
+          neonMaterials.push(crownMat);
+          const crown = new THREE.Mesh(new THREE.CylinderGeometry(2.5, 16, 26, 8), crownMat);
+          crown.position.set(pos.x, 188, pos.z + 44);
+          worldGroup.add(tower, crown);
+        } else if (lm.type === 'flyover') {
+          // 灣仔/銅鑼灣交界著名「鵝頸橋（堅拿道行車天橋）」橫跨軒尼詩道電車軌上空
+          const stopRef = TRAM_STOPS_DATA[7];
+          const { point, tangent } = getTrackSampleAtDistance(stopRef.s);
+          const yaw = Math.atan2(tangent.x, tangent.z);
+          const flyover = new THREE.Group();
+          flyover.position.copy(point);
+          flyover.rotation.y = yaw;
+
+          const concreteMat = new THREE.MeshLambertMaterial({ color: 0x64748b });
+          const deck = new THREE.Mesh(new THREE.BoxGeometry(78, 1.8, 18), concreteMat);
+          deck.position.set(2, 8.2, 0);
+          flyover.add(deck);
+
+          [-14, 18].forEach((xPillar) => {
+            const pier = new THREE.Mesh(new THREE.BoxGeometry(2.4, 7.5, 12), concreteMat);
+            pier.position.set(xPillar, 3.75, 0);
+            flyover.add(pier);
+          });
+          worldGroup.add(flyover);
+        }
+      });
+    }
+
+    // 使用 InstancedMesh 高效渲染沿街數百棟商廈、騎樓唐樓與港式繁體字霓虹燈招牌
+    function buildCityBuildingsAndNeon(osmBuildings) {
+      const commercialSpecs = [];
+      const tongLauSpecs = [];
+      const colonnadeColumns = [];
+      const neonSignsData = [];
+
+      // 若有從 OSM Overpass 抓取到真實建築節點，轉換並置入
+      if (osmBuildings && osmBuildings.length > 0) {
+        osmBuildings.forEach((b) => {
+          const p = latLonToXZ(b.lat, b.lon);
+          // 確保不重疊於電車軌道正中央
+          let tooClose = false;
+          for (let s = 0; s <= totalTrackLength; s += 35) {
+            if (trackCurve.getPointAt(s / totalTrackLength).distanceToSquared(p) < 320) {
+              tooClose = true;
+              break;
+            }
+          }
+          if (!tooClose) {
+            if (b.h > 36) {
+              commercialSpecs.push({ x: p.x, z: p.z, w: b.w, h: b.h, d: b.d, yaw: b.yaw });
+            } else {
+              tongLauSpecs.push({ x: p.x, z: p.z, w: b.w, h: b.h, d: b.d, yaw: b.yaw, hasArcade: false });
+            }
+          }
+        });
+      }
+
+      // 沿著整條電車走廊兩側生成逼真密集的香港街道立面 (中環摩天商廈 vs 上環/灣仔/銅鑼灣騎樓唐樓)
+      let rngSeed = 12088;
+      const rand = () => {
+        rngSeed = (rngSeed * 16807) % 2147483647;
+        return (rngSeed - 1) / 2147483646;
+      };
+
+      const neonTexts = [
+        { text: '大 押', border: '#f43f5e', color: '#fde047' },
+        { text: '翠華茶餐廳', border: '#22c55e', color: '#fef08a' },
+        { text: '香港海鮮酒家', border: '#ef4444', color: '#38bdf8' },
+        { text: '大榮華燒臘', border: '#f97316', color: '#ffffff' },
+        { text: '中西大藥房', border: '#10b981', color: '#f43f5e' },
+        { text: '周大福珠寶金行', border: '#eab308', color: '#fb7185' },
+        { text: '灣仔冰室', border: '#38bdf8', color: '#fde047' },
+        { text: '銅鑼灣百貨', border: '#d946ef', color: '#67e8f9' }
+      ];
+
+      for (let s = 12; s < totalTrackLength - 12; s += 19) {
+        const u = s / totalTrackLength;
+        const { point, tangent, right } = getTrackSampleAtDistance(s);
+        const yaw = Math.atan2(tangent.x, tangent.z);
+
+        // 判斷區域風格：中環金鐘段 (u: 0.23 ~ 0.56) 摩天商廈林立；上環與灣仔銅鑼灣段唐樓與商廈交錯
+        const isCentralAdmiralty = u > 0.23 && u < 0.56;
+
+        [-1, 1].forEach((sideDir) => {
+          const lateralDist = sideDir < 0 ? -(22.5 + rand() * 3.5) : (26.0 + rand() * 3.5);
+          const bx = point.x + right.x * lateralDist;
+          const bz = point.z + right.z * lateralDist;
+
+          const width = 14 + rand() * 5;
+          const depth = 15 + rand() * 7;
+
+          if (isCentralAdmiralty || rand() > 0.52) {
+            const height = isCentralAdmiralty ? (58 + rand() * 95) : (38 + rand() * 58);
+            commercialSpecs.push({ x: bx, z: bz, w: width, h: height, d: depth, yaw });
+          } else {
+            // 港式騎樓（唐樓）：樓上挑出至行人路，底層設行人廊柱
+            const height = 18 + rand() * 16;
+            const arcadeShift = sideDir < 0 ? 3.2 : -3.2;
+            tongLauSpecs.push({
+              x: bx + right.x * arcadeShift,
+              z: bz + right.z * arcadeShift,
+              w: width,
+              h: height - 4.2,
+              yBase: 4.2,
+              d: depth,
+              yaw
+            });
+            // 底層退縮店面與騎樓廊柱
+            tongLauSpecs.push({
+              x: bx,
+              z: bz,
+              w: width * 0.92,
+              h: 4.2,
+              yBase: 0,
+              d: depth * 0.8,
+              yaw
+            });
+            const colX = bx + right.x * (arcadeShift * 1.75);
+            const colZ = bz + right.z * (arcadeShift * 1.75);
+            colonnadeColumns.push({ x: colX, z: colZ, yaw });
+          }
+
+          // 在上環、灣仔軒尼詩道與銅鑼灣密集懸挑繁體字霓虹燈招牌
+          if ((!isCentralAdmiralty && rand() > 0.25) || (isCentralAdmiralty && rand() > 0.72)) {
+            const signOffset = sideDir < 0 ? -12.2 : 15.6;
+            const sx = point.x + right.x * signOffset;
+            const sz = point.z + right.z * signOffset;
+            const sy = 5.8 + rand() * 5.5;
+            const typeIdx = Math.floor(rand() * neonTexts.length);
+            neonSignsData.push({ x: sx, y: sy, z: sz, yaw, sideDir, typeIdx });
+          }
+        });
+      }
+
+      // 渲染商廈 InstancedMesh
+      const unitBox = new THREE.BoxGeometry(1, 1, 1);
+      const commInst = new THREE.InstancedMesh(unitBox, commercialMat, commercialSpecs.length);
+      const dummy = new THREE.Object3D();
+      commercialSpecs.forEach((b, i) => {
+        dummy.position.set(b.x, b.h / 2, b.z);
+        dummy.rotation.set(0, b.yaw, 0);
+        dummy.scale.set(b.d, b.h, b.w);
+        dummy.updateMatrix();
+        commInst.setMatrixAt(i, dummy.matrix);
+      });
+      worldGroup.add(commInst);
+
+      // 渲染唐樓騎樓 InstancedMesh
+      const tongInst = new THREE.InstancedMesh(unitBox, tongLauMat, tongLauSpecs.length);
+      tongLauSpecs.forEach((b, i) => {
+        const y0 = b.yBase || 0;
+        dummy.position.set(b.x, y0 + b.h / 2, b.z);
+        dummy.rotation.set(0, b.yaw, 0);
+        dummy.scale.set(b.d, b.h, b.w);
+        dummy.updateMatrix();
+        tongInst.setMatrixAt(i, dummy.matrix);
+      });
+      worldGroup.add(tongInst);
+
+      // 渲染騎樓底層行人廊柱 InstancedMesh
+      if (colonnadeColumns.length > 0) {
+        const colGeo = new THREE.BoxGeometry(0.55, 4.2, 0.55);
+        const colMat = new THREE.MeshLambertMaterial({ color: 0xcbd5e1 });
+        const colInst = new THREE.InstancedMesh(colGeo, colMat, colonnadeColumns.length);
+        colonnadeColumns.forEach((c, i) => {
+          dummy.position.set(c.x, 2.1, c.z);
+          dummy.rotation.set(0, c.yaw, 0);
+          dummy.scale.set(1, 1, 1);
+          dummy.updateMatrix();
+          colInst.setMatrixAt(i, dummy.matrix);
+        });
+        worldGroup.add(colInst);
+      }
+
+      // 依招牌種類分組使用 InstancedMesh 高效渲染懸挑霓虹燈招牌與鐵支架
+      const signGeo = new THREE.BoxGeometry(4.4, 1.55, 0.18);
+      const bracketGeo = new THREE.BoxGeometry(3.2, 0.12, 0.12);
+      const bracketMat = new THREE.MeshLambertMaterial({ color: 0x1e293b });
+      const bracketInst = new THREE.InstancedMesh(bracketGeo, bracketMat, neonSignsData.length);
+
+      neonTexts.forEach((nt, tIdx) => {
+        const subset = neonSignsData.filter((s) => s.typeIdx === tIdx);
+        if (subset.length === 0) return;
+        const tex = createNeonSignTexture(nt.text, nt.border, nt.color);
+        const mat = new THREE.MeshBasicMaterial({ map: tex });
+        neonMaterials.push(mat);
+
+        const inst = new THREE.InstancedMesh(signGeo, mat, subset.length);
+        subset.forEach((s, idx) => {
+          dummy.position.set(s.x, s.y, s.z);
+          dummy.rotation.set(0, s.yaw + Math.PI / 2, 0);
+          dummy.scale.set(1, 1, 1);
+          dummy.updateMatrix();
+          inst.setMatrixAt(idx, dummy.matrix);
+        });
+        worldGroup.add(inst);
+      });
+
+      neonSignsData.forEach((s, idx) => {
+        dummy.position.set(s.x, s.y + 0.55, s.z);
+        dummy.rotation.set(0, s.yaw + Math.PI / 2, 0);
+        dummy.scale.set(1, 1, 1);
+        dummy.updateMatrix();
+        bracketInst.setMatrixAt(idx, dummy.matrix);
+      });
+      worldGroup.add(bracketInst);
+    }
+
+    // 生成香港紅色的士（市區的士）、雙層巴士與兩側行人路 3D 積木微縮途人
+    function spawnHongKongTraffic() {
+      const taxiRedMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.35, metalness: 0.25 });
+      const taxiSilverMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.3, metalness: 0.4 });
+      const glassDarkMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.2 });
+      const lampFrontMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+      const lampRearMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
+      const taxiSignMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+      const busGoldMat = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.4, metalness: 0.2 });
+      const busRedMat = new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.4 });
+      const wheelDarkMat = new THREE.MeshLambertMaterial({ color: 0x111827 });
+
+      const createTaxiMesh = () => {
+        const g = new THREE.Group();
+        const lower = new THREE.Mesh(new THREE.BoxGeometry(1.78, 0.62, 4.35), taxiRedMat);
+        lower.position.y = 0.52;
+        const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.56, 0.52, 2.2), glassDarkMat);
+        cabin.position.set(0, 1.04, -0.1);
+        const roof = new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.09, 2.05), taxiSilverMat);
+        roof.position.set(0, 1.33, -0.1);
+        const sign = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.16, 0.18), taxiSignMat);
+        sign.position.set(0, 1.44, 0.15);
+
+        const hlL = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.14, 0.06), lampFrontMat);
+        hlL.position.set(-0.56, 0.55, 2.19);
+        const hlR = hlL.clone();
+        hlR.position.x = 0.56;
+
+        const tlL = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.14, 0.06), lampRearMat);
+        tlL.position.set(-0.56, 0.56, -2.19);
+        const tlR = tlL.clone();
+        tlR.position.x = 0.56;
+
+        g.add(lower, cabin, roof, sign, hlL, hlR, tlL, tlR);
+        return g;
+      };
+
+      const createDoubleDeckerBusMesh = () => {
+        const g = new THREE.Group();
+        const body = new THREE.Mesh(new THREE.BoxGeometry(2.45, 4.15, 11.2), busGoldMat);
+        body.position.y = 2.32;
+        const skirt = new THREE.Mesh(new THREE.BoxGeometry(2.48, 0.55, 11.24), busRedMat);
+        skirt.position.y = 0.55;
+        const winLower = new THREE.Mesh(new THREE.BoxGeometry(2.49, 0.92, 9.6), glassDarkMat);
+        winLower.position.set(0, 1.68, -0.2);
+        const winUpper = new THREE.Mesh(new THREE.BoxGeometry(2.49, 0.96, 10.4), glassDarkMat);
+        winUpper.position.set(0, 3.55, 0);
+        const frontGlass = new THREE.Mesh(new THREE.BoxGeometry(2.26, 1.05, 0.08), glassDarkMat);
+        frontGlass.position.set(0, 3.55, 5.62);
+
+        [-3.6, 3.6].forEach((zW) => {
+          [-1.18, 1.18].forEach((xW) => {
+            const wh = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.46, 0.24, 12), wheelDarkMat);
+            wh.rotation.z = Math.PI / 2;
+            wh.position.set(xW, 0.46, zW);
+            g.add(wh);
+          });
+        });
+
+        g.add(body, skirt, winLower, winUpper, frontGlass);
+        return g;
+      };
+
+      // 生成 18 輛市區紅色的士與雙層巴士（部分東行的士借用電車軌行駛，聽到叮叮會切左線禮讓）
+      const vehicleCount = 18;
+      for (let i = 0; i < vehicleCount; i++) {
+        const isBus = i % 5 === 0;
+        const dir = i % 2 === 0 ? 1 : -1;
+        const mesh = isBus ? createDoubleDeckerBusMesh() : createTaxiMesh();
+        const sPos = 75 + ((i * (totalTrackLength - 140)) / vehicleCount);
+
+        let laneOffset;
+        if (dir === 1) {
+          // 東行：巴士走左側快線 (-5.8m)，部分紅色的士借用東行電車軌 (0m)
+          laneOffset = (!isBus && i % 4 === 0) ? 0.0 : -5.8;
+        } else {
+          // 西行對向車道
+          laneOffset = isBus ? 8.8 : (i % 3 === 0 ? 3.6 : 8.6);
+        }
+
+        worldGroup.add(mesh);
+        trafficVehicles.push({
+          mesh,
+          s: sPos,
+          speed: isBus ? (5.4 + (i % 3) * 0.7) : (6.6 + (i % 4) * 0.8),
+          dir,
+          laneOffset,
+          targetLaneOffset: laneOffset,
+          yieldTimer: 0,
+          isBus
+        });
+      }
+
+      // 生成 48 位封面同款 3D 積木微縮街道途人於左右行人路上行走
+      const pedCount = 48;
+      for (let i = 0; i < pedCount; i++) {
+        const fig = createMinifigCharacter(i + 3, {
+          hasBag: i % 3 === 0,
+          hasHandbag: i % 4 === 2
+        });
+        const side = i % 2 === 0 ? -1 : 1;
+        const offset = side < 0 ? (-11.2 - (i % 4) * 0.75) : (14.6 + (i % 4) * 0.75);
+        const dir = i % 3 === 0 ? -1 : 1;
+        const sPos = 25 + ((i * (totalTrackLength - 50)) / pedCount);
+
+        worldGroup.add(fig.root);
+        pedestrians.push({
+          mesh: fig.root,
+          fig,
+          s: sPos,
+          speed: 1.05 + (i % 5) * 0.16,
+          dir,
+          offset,
+          walkPhase: i * 0.9
+        });
+      }
+    }
+
+    // ============================================================================
+    // 7. 自動隨機環境與天氣光影系統 (日間晴朗 / 黃昏夕陽 / 香港繁華夜景)
+    // ============================================================================
+    function randomizeWeatherAtmosphere() {
+      const randomIdx = Math.floor(Math.random() * WEATHER_MODES.length);
+      currentWeatherMode = WEATHER_MODES[randomIdx];
+      applyWeatherMode(currentWeatherMode);
+    }
+
+    function applyWeatherMode(mode) {
+      let labelText = '';
+
+      if (mode === 'day') {
+        scene.background = new THREE.Color(0x7cc2f5);
+        scene.fog.color.setHex(0x9bd2f7);
+        scene.fog.density = 0.0011;
+        ambientLight.color.setHex(0xdbeafe);
+        ambientLight.intensity = 0.95;
+        hemiLight.intensity = 0.85;
+        sunLight.color.setHex(0xfffbeb);
+        sunLight.intensity = 1.35;
+        sunLight.position.set(180, 320, 140);
+
+        commercialMat.emissiveIntensity = 0.06;
+        tongLauMat.emissiveIntensity = 0.05;
+        streetLampMat.color.setHex(0x64748b);
+        if (tramHeadLightSpot) tramHeadLightSpot.intensity = 0.15;
+        if (tramHeadLightGlowMat) tramHeadLightGlowMat.color.setHex(0xd6d3d1);
+        if (tramInteriorLight) tramInteriorLight.intensity = 0.25;
+        neonMaterials.forEach((m) => m.color && m.color.setHex(0xb8b8b8));
+
+        labelText = '☀️ 日間晴朗';
+      } else if (mode === 'dusk') {
+        scene.background = new THREE.Color(0xd96b43);
+        scene.fog.color.setHex(0xc25e4b);
+        scene.fog.density = 0.0015;
+        ambientLight.color.setHex(0xfda4af);
+        ambientLight.intensity = 0.72;
+        hemiLight.intensity = 0.65;
+        sunLight.color.setHex(0xff9e44);
+        sunLight.intensity = 1.15;
+        sunLight.position.set(-280, 85, 60);
+
+        commercialMat.emissiveIntensity = 0.55;
+        tongLauMat.emissiveIntensity = 0.45;
+        streetLampMat.color.setHex(0xfde68a);
+        if (tramHeadLightSpot) tramHeadLightSpot.intensity = 1.5;
+        if (tramHeadLightGlowMat) tramHeadLightGlowMat.color.setHex(0xfef08a);
+        if (tramInteriorLight) tramInteriorLight.intensity = 0.7;
+        neonMaterials.forEach((m) => m.color && m.color.setHex(0xffffff));
+
+        labelText = '🌇 黃昏夕陽';
+      } else {
+        // 香港繁華夜景
+        scene.background = new THREE.Color(0x060b18);
+        scene.fog.color.setHex(0x091124);
+        scene.fog.density = 0.0017;
+        ambientLight.color.setHex(0x3b4d7a);
+        ambientLight.intensity = 0.55;
+        hemiLight.intensity = 0.45;
+        sunLight.color.setHex(0x818cf8);
+        sunLight.intensity = 0.28;
+        sunLight.position.set(100, 220, -120);
+
+        commercialMat.emissiveIntensity = 0.95;
+        tongLauMat.emissiveIntensity = 0.78;
+        streetLampMat.color.setHex(0xffdf80);
+        if (tramHeadLightSpot) tramHeadLightSpot.intensity = 2.8;
+        if (tramHeadLightGlowMat) tramHeadLightGlowMat.color.setHex(0xfffbeb);
+        if (tramInteriorLight) tramInteriorLight.intensity = 1.1;
+        neonMaterials.forEach((m) => m.color && m.color.setHex(0xffffff));
+
+        labelText = '🌃 香港繁華夜景';
+      }
+
+      const passiveEl = document.getElementById('passive-weather-label');
+      if (passiveEl) passiveEl.textContent = labelText;
+      const splashTag = document.getElementById('splash-weather-tag');
+      if (splashTag) splashTag.textContent = `本班次天色：${labelText}`;
+    }
+
+    // ============================================================================
+    // 5. 精細 3D 經典香港雙層電車模型 (#120 綠皮柚木窗框叮叮車)
+    // ============================================================================
+    let tramWheels = [];
+
+    function buildDoubleDeckerTram() {
+      if (tramRoot) {
+        scene.remove(tramRoot);
+      }
+      tramWheels = [];
+
+      tramRoot = new THREE.Group();
+      tramBodyTiltGroup = new THREE.Group();
+      tramRoot.add(tramBodyTiltGroup);
+
+      const W = 2.0;  // 經典窄身車寬 2.0m
+      const L = 8.8;  // 車長 8.8m
+
+      // 香港電車經典材質
+      const hkGreenMat = new THREE.MeshStandardMaterial({ color: 0x0f5c35, roughness: 0.38, metalness: 0.2 });
+      const creamBandMat = new THREE.MeshStandardMaterial({ color: 0xf5f0dc, roughness: 0.45 });
+      const teakWoodMat = new THREE.MeshStandardMaterial({ color: 0x6e3f1d, roughness: 0.72 });
+      const darkChassisMat = new THREE.MeshStandardMaterial({ color: 0x1e2226, roughness: 0.6, metalness: 0.5 });
+      const brassMat = new THREE.MeshStandardMaterial({ color: 0xd4a23a, roughness: 0.25, metalness: 0.85 });
+      // 關閉透明車窗的 depthWrite，確保車廂內所有坐位與企位乘客從車外任何角度皆清晰可見
+      const warmWindowMat = new THREE.MeshBasicMaterial({
+        color: 0xffe4a0,
+        transparent: true,
+        opacity: 0.24,
+        depthWrite: false
+      });
+      const seatWoodMat = new THREE.MeshLambertMaterial({ color: 0xb47b44 });
+
+      // 1. 底盤轉向架、鋼輪與車頭排障器
+      const underFrame = new THREE.Mesh(new THREE.BoxGeometry(W - 0.35, 0.28, L - 0.5), darkChassisMat);
+      underFrame.position.y = 0.42;
+      tramBodyTiltGroup.add(underFrame);
+
+      const wheelGeo = new THREE.CylinderGeometry(0.32, 0.32, 0.12, 16);
+      wheelGeo.rotateZ(Math.PI / 2);
+      const wheelSteelMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.8, roughness: 0.3 });
+
+      [-2.4, -1.3, 1.3, 2.4].forEach((zAxle) => {
+        [-TRAM_GAUGE / 2, TRAM_GAUGE / 2].forEach((xSide) => {
+          const wheel = new THREE.Mesh(wheelGeo, wheelSteelMat);
+          wheel.position.set(xSide, 0.32, zAxle);
+          tramRoot.add(wheel);
+          tramWheels.push(wheel);
+        });
+      });
+
+      // 前後防撞欄與木條排障器
+      [-L / 2 - 0.08, L / 2 + 0.08].forEach((zBmp) => {
+        const bumper = new THREE.Mesh(new THREE.BoxGeometry(W - 0.1, 0.18, 0.16), darkChassisMat);
+        bumper.position.set(0, 0.52, zBmp);
+        tramBodyTiltGroup.add(bumper);
+      });
+
+      // 2. 下層車廂 (地板、墨綠車身圍板、柚木窗柱與長條木椅)
+      const lowerFloor = new THREE.Mesh(new THREE.BoxGeometry(W - 0.08, 0.12, L - 0.1), teakWoodMat);
+      lowerFloor.position.y = 0.62;
+      tramBodyTiltGroup.add(lowerFloor);
+
+      // 下層左右側板 (左側預留前後車門開口)
+      const rightLowerPanel = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.92, L - 0.2), hkGreenMat);
+      rightLowerPanel.position.set(W / 2 - 0.04, 1.12, 0);
+      tramBodyTiltGroup.add(rightLowerPanel);
+
+      const leftMidLowerPanel = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.92, 5.4), hkGreenMat);
+      leftMidLowerPanel.position.set(-W / 2 + 0.04, 1.12, 0);
+      tramBodyTiltGroup.add(leftMidLowerPanel);
+
+      // 車頭與車尾弧面擋泥板
+      [-L / 2 + 0.05, L / 2 - 0.05].forEach((zEnd) => {
+        const dashLower = new THREE.Mesh(new THREE.BoxGeometry(W, 1.0, 0.1), hkGreenMat);
+        dashLower.position.set(0, 1.12, zEnd);
+        tramBodyTiltGroup.add(dashLower);
+
+        // 擋風窗柚木外框
+        const topFrame = new THREE.Mesh(new THREE.BoxGeometry(W, 0.14, 0.1), teakWoodMat);
+        topFrame.position.set(0, 2.42, zEnd);
+        tramBodyTiltGroup.add(topFrame);
+
+        [-W / 2 + 0.06, 0, W / 2 - 0.06].forEach((xPillar) => {
+          const pillar = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.85, 0.1), teakWoodMat);
+          pillar.position.set(xPillar, 2.0, zEnd);
+          tramBodyTiltGroup.add(pillar);
+        });
+      });
+
+      // 下層兩側柚木窗柱與微暖車窗
+      for (let z = -2.6; z <= 2.6; z += 0.86) {
+        [-W / 2 + 0.04, W / 2 - 0.04].forEach((xSide) => {
+          const post = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.9, 0.09), teakWoodMat);
+          post.position.set(xSide, 2.02, z);
+          tramBodyTiltGroup.add(post);
+        });
+      }
+      const lowerGlass = new THREE.Mesh(new THREE.BoxGeometry(W - 0.14, 0.78, 5.3), warmWindowMat);
+      lowerGlass.position.set(0, 2.0, 0);
+      tramBodyTiltGroup.add(lowerGlass);
+
+      // 下層長條木座椅
+      [-0.68, 0.68].forEach((xSeat) => {
+        const bench = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.35, 4.8), seatWoodMat);
+        bench.position.set(xSeat, 0.86, 0);
+        tramBodyTiltGroup.add(bench);
+      });
+
+      // 3. 上下層交界米白色腰線、目的地布牌箱與上層車廂
+      const waistBand = new THREE.Mesh(new THREE.BoxGeometry(W + 0.04, 0.24, L + 0.04), creamBandMat);
+      waistBand.position.y = 2.56;
+      tramBodyTiltGroup.add(waistBand);
+
+      // 車頭與車尾經典「120 銅鑼灣 CAUSEWAY BAY」目的地牌箱
+      const destTex = createDestinationRollTexture();
+      const destFrontMat = new THREE.MeshBasicMaterial({ map: destTex });
+      const destBoxFront = new THREE.Mesh(new THREE.BoxGeometry(1.32, 0.42, 0.14), [
+        darkChassisMat, darkChassisMat, darkChassisMat, darkChassisMat, destFrontMat, destFrontMat
+      ]);
+      destBoxFront.position.set(0, 2.74, L / 2 + 0.04);
+      const destBoxRear = destBoxFront.clone();
+      destBoxRear.rotation.y = Math.PI;
+      destBoxRear.position.set(0, 2.74, -L / 2 - 0.04);
+      tramBodyTiltGroup.add(destBoxFront, destBoxRear);
+
+      // 上層墨綠側板與車頭尾圍板
+      [-W / 2 + 0.04, W / 2 - 0.04].forEach((xSide) => {
+        const upperSide = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.82, L - 0.08), hkGreenMat);
+        upperSide.position.set(xSide, 3.08, 0);
+        tramBodyTiltGroup.add(upperSide);
+      });
+      [-L / 2 + 0.04, L / 2 - 0.04].forEach((zEnd) => {
+        const upperEnd = new THREE.Mesh(new THREE.BoxGeometry(W - 0.04, 0.82, 0.08), hkGreenMat);
+        upperEnd.position.set(0, 3.08, zEnd);
+        tramBodyTiltGroup.add(upperEnd);
+      });
+
+      // 上層密集柚木窗框與雙排橫向木座椅
+      for (let z = -3.8; z <= 3.85; z += 0.76) {
+        [-W / 2 + 0.04, W / 2 - 0.04].forEach((xSide) => {
+          const uPost = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.86, 0.08), teakWoodMat);
+          uPost.position.set(xSide, 3.9, z);
+          tramBodyTiltGroup.add(uPost);
+        });
+      }
+      [-L / 2 + 0.04, L / 2 - 0.04].forEach((zEnd) => {
+        [-W / 2 + 0.06, -0.35, 0.35, W / 2 - 0.06].forEach((xPost) => {
+          const ePost = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.86, 0.08), teakWoodMat);
+          ePost.position.set(xPost, 3.9, zEnd);
+          tramBodyTiltGroup.add(ePost);
+        });
+      });
+
+      const upperGlass = new THREE.Mesh(new THREE.BoxGeometry(W - 0.14, 0.78, L - 0.22), warmWindowMat);
+      upperGlass.position.set(0, 3.9, 0);
+      tramBodyTiltGroup.add(upperGlass);
+
+      // 上層木地板與雙排觀景橫向木座椅
+      const upperFloor = new THREE.Mesh(new THREE.BoxGeometry(W - 0.08, 0.10, L - 0.16), teakWoodMat);
+      upperFloor.position.y = 2.65;
+      tramBodyTiltGroup.add(upperFloor);
+
+      [-2.95, -1.32, 0.38, 2.08, 3.42].forEach((zBench) => {
+        [-0.56, 0.56].forEach((xBench) => {
+          const uSeat = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.28, 0.42), seatWoodMat);
+          uSeat.position.set(xBench, 2.86, zBench);
+          tramBodyTiltGroup.add(uSeat);
+        });
+      });
+
+      // 車廂內部細節：下層天花扶手橫桿、企位乘客吊環、車尾入閘轉棍、車頭八達通收費機與上下層木梯
+      const strapLeatherMat = new THREE.MeshLambertMaterial({ color: 0xd97706 });
+      const octopusMat = new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.35 });
+      [-0.22, 0.22].forEach((xRail) => {
+        const grabRail = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 5.2, 8), brassMat);
+        grabRail.rotation.x = Math.PI / 2;
+        grabRail.position.set(xRail, 2.34, -0.2);
+        tramBodyTiltGroup.add(grabRail);
+
+        for (let zStrap = -2.25; zStrap <= 2.15; zStrap += 0.72) {
+          const strap = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.18, 0.05), strapLeatherMat);
+          strap.position.set(xRail, 2.23, zStrap);
+          tramBodyTiltGroup.add(strap);
+        }
+      });
+
+      [-1.15, 1.15].forEach((zPole) => {
+        const stanchion = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 1.82, 8), brassMat);
+        stanchion.position.set(0, 1.56, zPole);
+        tramBodyTiltGroup.add(stanchion);
+      });
+
+      // 車頭前門旁八達通拍卡機與錢箱 (位於前門落車通道旁)
+      const farePole = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.15, 8), brassMat);
+      farePole.position.set(-0.48, 1.22, 2.86);
+      const octopusReader = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.24, 0.14), octopusMat);
+      octopusReader.position.set(-0.48, 1.56, 2.86);
+      tramBodyTiltGroup.add(farePole, octopusReader);
+
+      // 車尾後門單向入閘轉棍與車頭/車尾木樓梯踏步
+      const turnstilePost = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.88, 8), brassMat);
+      turnstilePost.position.set(-0.56, 1.08, -2.86);
+      tramBodyTiltGroup.add(turnstilePost);
+
+      [-3.62, 2.74].forEach((zStair) => {
+        for (let st = 0; st < 4; st++) {
+          const stepMesh = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.12, 0.24), teakWoodMat);
+          stepMesh.position.set(0.56, 0.96 + st * 0.44, zStair + (zStair < 0 ? st * 0.12 : -st * 0.12));
+          tramBodyTiltGroup.add(stepMesh);
+        }
+      });
+
+      // 下層車頭車長：站立於前門落車口 (-X, z=3.35) 的正對面 (+X 側, x=0.46, z=3.38)
+      tramOnboardFigs = [];
+      tramDriverFig = createMinifigCharacter(0, { isDriver: true });
+      tramDriverFig.root.position.set(0.46, 0.68, 3.38);
+      tramDriverFig.leftArmPivot.rotation.x = -0.72;
+      tramDriverFig.rightArmPivot.rotation.x = -0.52;
+      tramBodyTiltGroup.add(tramDriverFig.root);
+
+      // 動態車廂乘客容器 (真實反映所有已登車之坐位與滿座企位乘客)
+      tramDynamicPaxGroup = new THREE.Group();
+      tramBodyTiltGroup.add(tramDynamicPaxGroup);
+
+      // 拱形車頂與車頂電阻箱
+      const roofMain = new THREE.Mesh(new THREE.BoxGeometry(W + 0.04, 0.16, L + 0.06), creamBandMat);
+      roofMain.position.y = 4.38;
+      const roofCrown = new THREE.Mesh(new THREE.BoxGeometry(W - 0.36, 0.12, L - 0.4), hkGreenMat);
+      roofCrown.position.y = 4.48;
+      tramBodyTiltGroup.add(roofMain, roofCrown);
+
+      // 4. 可動態對準架空電纜的車頂集電桿 (Trolley Pole)
+      const poleBase = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 0.16, 12), darkChassisMat);
+      poleBase.position.set(0, 4.56, 0.4);
+      tramBodyTiltGroup.add(poleBase);
+
+      trolleyPolePivot = new THREE.Group();
+      trolleyPolePivot.position.set(0, 4.6, 0.4);
+      const poleRod = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.05, 3.4, 8), darkChassisMat);
+      poleRod.rotation.x = -Math.PI / 2;
+      poleRod.position.z = -1.7;
+      const collectorWheel = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.08, 10), brassMat);
+      collectorWheel.rotation.z = Math.PI / 2;
+      collectorWheel.position.z = -3.4;
+      trolleyPolePivot.add(poleRod, collectorWheel);
+      trolleyPolePivot.rotation.x = Math.asin(Math.min(1, (WIRE_HEIGHT - 4.6) / 3.4));
+      tramBodyTiltGroup.add(trolleyPolePivot);
+
+      // 5. 左側前後可開關摺疊木門 (-3.35 為後門上車口，+3.35 為前門落車口)
+      doorPanels = [];
+      [-3.35, 3.35].forEach((zDoor) => {
+        const doorPivot = new THREE.Group();
+        doorPivot.position.set(-W / 2 + 0.05, 1.35, zDoor);
+        const leaf = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.48, 0.92), teakWoodMat);
+        doorPivot.add(leaf);
+        tramBodyTiltGroup.add(doorPivot);
+        doorPanels.push({ pivot: doorPivot, baseZ: zDoor });
+      });
+
+      // 6. 駕駛室控制器與手煞車輪：同步移至前門落車口對面 (+X 車長站立位置前方)
+      const controllerBox = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.20, 0.96, 12), darkChassisMat);
+      controllerBox.position.set(0.46, 1.18, L / 2 - 0.46);
+      const brassTop = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.19, 0.06, 12), brassMat);
+      brassTop.position.set(0.46, 1.68, L / 2 - 0.46);
+
+      controllerHandleMesh = new THREE.Group();
+      controllerHandleMesh.position.set(0.46, 1.73, L / 2 - 0.46);
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.035, 0.05), brassMat);
+      arm.position.x = -0.1;
+      const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.11, 8), teakWoodMat);
+      grip.position.set(-0.2, 0.06, 0);
+      controllerHandleMesh.add(arm, grip);
+
+      const brakeColumn = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.95, 8), brassMat);
+      brakeColumn.position.set(0.74, 1.18, L / 2 - 0.68);
+      const brakeWheel = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.024, 8, 16), brassMat);
+      brakeWheel.rotation.x = Math.PI / 2;
+      brakeWheel.position.set(0.74, 1.66, L / 2 - 0.68);
+
+      tramBodyTiltGroup.add(controllerBox, brassTop, controllerHandleMesh, brakeColumn, brakeWheel);
+
+      // 7. 車頭復古圓形大燈、SpotLight 光束、車尾紅燈與車廂暖光燈
+      const bezel = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.21, 0.14, 16), brassMat);
+      bezel.rotation.x = Math.PI / 2;
+      bezel.position.set(0, 1.24, L / 2 + 0.01);
+      tramHeadLightGlowMat = new THREE.MeshBasicMaterial({ color: 0xfffbeb });
+      const lens = new THREE.Mesh(new THREE.CircleGeometry(0.17, 16), tramHeadLightGlowMat);
+      lens.position.set(0, 1.24, L / 2 + 0.085);
+      tramBodyTiltGroup.add(bezel, lens);
+
+      // 車尾雙紅燈
+      const tailMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
+      [-0.55, 0.55].forEach((xTail) => {
+        const tailLamp = new THREE.Mesh(new THREE.CircleGeometry(0.09, 12), tailMat);
+        tailLamp.rotation.y = Math.PI;
+        tailLamp.position.set(xTail, 1.18, -L / 2 - 0.01);
+        tramBodyTiltGroup.add(tailLamp);
+      });
+
+      // 車頭照明光束 SpotLight
+      tramHeadLightSpot = new THREE.SpotLight(0xfff1c2, 2.6, 85, Math.PI / 5.2, 0.45, 1.2);
+      tramHeadLightSpot.position.set(0, 1.3, L / 2 + 0.1);
+      const spotTarget = new THREE.Object3D();
+      spotTarget.position.set(0, 0.2, L / 2 + 28);
+      tramBodyTiltGroup.add(spotTarget);
+      tramHeadLightSpot.target = spotTarget;
+      tramBodyTiltGroup.add(tramHeadLightSpot);
+
+      // 車廂內部微弱暖黃燈光
+      tramInteriorLight = new THREE.PointLight(0xffb74d, 0.9, 11);
+      tramInteriorLight.position.set(0, 2.9, 0);
+      tramBodyTiltGroup.add(tramInteriorLight);
+
+      scene.add(tramRoot);
+      resetCabinPassengersToInitial();
+      updateTramTransformOnSpline(0);
+    }
+
+    // ============================================================================
+    // 5.5 真實雙層電車車廂座位/滿座企位管理、後門單列上車與前門落車系統
+    // ============================================================================
+    function buildTramCabinSlotTable() {
+      const slots = [];
+      let idCounter = 0;
+
+      // 16 個正式座位 (上下層交錯分配，讓乘客自然分佈於下層長椅與上層觀景窗位)
+      const seatSpecs = [
+        { deck: 'upper', x: -0.56, y: 2.50, z: 3.42, rotY: 0 },
+        { deck: 'lower', x: -0.56, y: 0.52, z: 1.65, rotY: Math.PI / 2 },
+        { deck: 'upper', x: 0.56, y: 2.50, z: 3.42, rotY: 0 },
+        { deck: 'lower', x: 0.56, y: 0.52, z: 0.35, rotY: -Math.PI / 2 },
+        { deck: 'upper', x: -0.56, y: 2.50, z: 2.08, rotY: -0.08 },
+        { deck: 'lower', x: -0.56, y: 0.52, z: -1.45, rotY: Math.PI / 2 },
+        { deck: 'upper', x: 0.56, y: 2.50, z: 2.08, rotY: 0.08 },
+        { deck: 'lower', x: 0.56, y: 0.52, z: 1.65, rotY: -Math.PI / 2 },
+        { deck: 'upper', x: -0.56, y: 2.50, z: 0.38, rotY: -0.08 },
+        { deck: 'lower', x: -0.56, y: 0.52, z: 0.15, rotY: Math.PI / 2 },
+        { deck: 'upper', x: 0.56, y: 2.50, z: 0.38, rotY: 0.08 },
+        { deck: 'lower', x: 0.56, y: 0.52, z: -1.45, rotY: -Math.PI / 2 },
+        { deck: 'upper', x: -0.56, y: 2.50, z: -1.32, rotY: -0.08 },
+        { deck: 'upper', x: 0.56, y: 2.50, z: -1.32, rotY: 0.08 },
+        { deck: 'upper', x: -0.56, y: 2.50, z: -2.95, rotY: 0 },
+        { deck: 'upper', x: 0.56, y: 2.50, z: -2.95, rotY: 0 }
+      ];
+
+      seatSpecs.forEach((sp) => {
+        slots.push({
+          id: idCounter++,
+          type: 'seat',
+          deck: sp.deck,
+          x: sp.x,
+          y: sp.y,
+          z: sp.z,
+          rotY: sp.rotY,
+          occupied: false
+        });
+      });
+
+      // 22 個車廂走道企位 (當 16 個座位全滿後，新上車乘客會企在下層及上層走道手握吊環)
+      const lowerStandZ = [2.15, 1.45, 0.75, 0.05, -0.65, -1.35, -2.05];
+      lowerStandZ.forEach((zVal, idx) => {
+        [-0.19, 0.19].forEach((xVal, sideIdx) => {
+          slots.push({
+            id: idCounter++,
+            type: 'stand',
+            deck: 'lower',
+            x: xVal,
+            y: 0.68,
+            z: zVal,
+            rotY: xVal < 0 ? 0.25 : -0.25,
+            holdArm: sideIdx === 0 ? 'left' : 'right',
+            occupied: false,
+            phase: idx + sideIdx
+          });
+        });
+      });
+
+      // 車尾玄關企位與上層走道企位
+      slots.push(
+        { id: idCounter++, type: 'stand', deck: 'lower', x: 0.0, y: 0.68, z: -2.62, rotY: 0, holdArm: 'right', occupied: false },
+        { id: idCounter++, type: 'stand', deck: 'lower', x: 0.18, y: 0.68, z: -3.02, rotY: -0.2, holdArm: 'right', occupied: false }
+      );
+      [2.35, 1.35, 0.35, -0.65, -1.65, -2.55].forEach((uz) => {
+        slots.push({
+          id: idCounter++,
+          type: 'stand',
+          deck: 'upper',
+          x: 0.0,
+          y: 2.68,
+          z: uz,
+          rotY: 0,
+          holdArm: 'right',
+          occupied: false
+        });
+      });
+
+      return slots;
+    }
+
+    function applyCabinSlotPose(fig, slot) {
+      fig.root.position.set(slot.x, slot.y, slot.z);
+      fig.root.rotation.set(0, slot.rotY, 0);
+      if (slot.type === 'seat') {
+        fig.leftLegPivot.rotation.x = -Math.PI / 2;
+        fig.rightLegPivot.rotation.x = -Math.PI / 2;
+        fig.leftArmPivot.rotation.x = -0.42;
+        fig.rightArmPivot.rotation.x = -0.42;
+      } else {
+        fig.leftLegPivot.rotation.x = 0;
+        fig.rightLegPivot.rotation.x = 0;
+        if (slot.holdArm === 'left') {
+          fig.leftArmPivot.rotation.x = -2.42;
+          fig.rightArmPivot.rotation.x = -0.14;
+        } else {
+          fig.rightArmPivot.rotation.x = -2.42;
+          fig.leftArmPivot.rotation.x = -0.14;
+        }
+      }
+    }
+
+    function resetCabinPassengersToInitial() {
+      tramCabinSlots = buildTramCabinSlotTable();
+      tramPassengers = [];
+      seatsFullNotified = false;
+
+      if (tramDynamicPaxGroup) {
+        while (tramDynamicPaxGroup.children.length > 0) {
+          tramDynamicPaxGroup.remove(tramDynamicPaxGroup.children[0]);
+        }
+      } else {
+        return;
+      }
+
+      // 起點上環（西港城）總站預設 6 名已登車坐妥乘客
+      const initialSeeds = [1, 4, 6, 3, 8, 11];
+      initialSeeds.forEach((seed, idx) => {
+        const slot = tramCabinSlots[idx];
+        slot.occupied = true;
+        const hasBag = idx % 3 === 0;
+        const hasHandbag = idx % 4 === 1;
+        const fig = createMinifigCharacter(seed, { hasBag, hasHandbag, seated: true });
+        applyCabinSlotPose(fig, slot);
+        tramDynamicPaxGroup.add(fig.root);
+
+        tramPassengers.push({
+          fig,
+          variantSeed: seed,
+          hasBag,
+          hasHandbag,
+          slot,
+          deck: slot.deck,
+          state: 'seated',
+          waypoints: [],
+          exitOrder: 0,
+          exitDelay: 0,
+          phase: idx * 1.37
+        });
+      });
+    }
+
+    function allocateNextCabinSlot() {
+      // 優先分配未坐滿之座位；若 16 個座位已滿則分配車廂走道企位
+      let slot = tramCabinSlots.find((s) => s.type === 'seat' && !s.occupied);
+      if (!slot) {
+        slot = tramCabinSlots.find((s) => s.type === 'stand' && !s.occupied);
+        if (!seatsFullNotified) {
+          seatsFullNotified = true;
+          showToast('🚋 車廂座位已滿！新登車乘客將企在車廂走道內手握吊環');
+        }
+      }
+      if (!slot) {
+        // 超載安全備援企位
+        slot = {
+          id: 900 + tramPassengers.length,
+          type: 'stand',
+          deck: 'lower',
+          x: ((tramPassengers.length % 2) - 0.5) * 0.28,
+          y: 0.68,
+          z: -2.3 + ((tramPassengers.length % 5) - 2) * 0.35,
+          rotY: 0,
+          holdArm: 'right',
+          occupied: true
+        };
+      } else {
+        slot.occupied = true;
+      }
+      return slot;
+    }
+
+    // 當月台排隊乘客踏入後門 (-3.35) 瞬間，在車廂後門內生成該乘客並步行往座位或企位
+    function spawnBoardedPassengerInTram(queueFig) {
+      if (!tramDynamicPaxGroup) return;
+      const slot = allocateNextCabinSlot();
+      const fig = createMinifigCharacter(queueFig.variantSeed, {
+        hasBag: queueFig.hasBag,
+        hasHandbag: queueFig.hasHandbag
+      });
+
+      // 由後門轉閘口踏入車廂玄關
+      fig.root.position.set(-0.62, 0.68, -3.35);
+      fig.root.rotation.y = Math.PI / 2;
+      tramDynamicPaxGroup.add(fig.root);
+
+      const waypoints = [];
+      if (slot.deck === 'lower') {
+        waypoints.push(
+          { x: 0.0, y: 0.68, z: -3.05 },
+          { x: 0.0, y: 0.68, z: slot.z },
+          { x: slot.x, y: slot.y, z: slot.z }
+        );
+      } else {
+        // 沿車尾木梯步上上層車廂
+        waypoints.push(
+          { x: 0.38, y: 0.68, z: -3.55 },
+          { x: 0.38, y: 2.68, z: -3.42 },
+          { x: 0.0, y: 2.68, z: slot.z },
+          { x: slot.x, y: slot.y, z: slot.z }
+        );
+      }
+
+      tramPassengers.push({
+        fig,
+        variantSeed: queueFig.variantSeed,
+        hasBag: queueFig.hasBag,
+        hasHandbag: queueFig.hasHandbag,
+        slot,
+        deck: slot.deck,
+        state: 'boarding_walk',
+        waypoints,
+        exitOrder: 0,
+        exitDelay: 0,
+        phase: queueFig.phase || Math.random() * 6
+      });
+    }
+
+    // 前門落車乘客踏出車門瞬間，於月台前門位置生成並沿安全島步行離開
+    function spawnPlatformAlightingWalker(stopId, pax, frontDoorStationZ) {
+      const stationEntry = stationPassengerGroups.find((p) => p.stopId === stopId);
+      if (!stationEntry || !stationEntry.alightingGroup) return;
+
+      const fig = createMinifigCharacter(pax.variantSeed, {
+        hasBag: pax.hasBag,
+        hasHandbag: pax.hasHandbag
+      });
+      fig.root.position.set(-1.12, 0.24, frontDoorStationZ);
+      fig.root.rotation.y = -Math.PI / 2;
+      stationEntry.alightingGroup.add(fig.root);
+
+      stationEntry.alightingWalkers.push({
+        fig,
+        phase: pax.phase || 0,
+        waypoints: [
+          { x: -2.10, y: 0.24, z: frontDoorStationZ + 0.45 },
+          { x: -2.10, y: 0.24, z: 8.4 },
+          { x: -2.10, y: 0.02, z: 10.4 }
+        ]
+      });
+    }
+
+    // 停站開門時啟動「後門單列排隊上車」與「前門拍八達通依序落車」
+    function startStationPassengerExchange(stop) {
+      const deltaS = gameState.s - stop.s;
+      const rearDoorZ = THREE.MathUtils.clamp(deltaS - 3.35, -8.5, 6.5);
+      const frontDoorZ = THREE.MathUtils.clamp(deltaS + 3.35, -6.5, 8.5);
+
+      const stationEntry = stationPassengerGroups.find((p) => p.stopId === stop.id);
+      let toBoard = 0;
+      if (stationEntry) {
+        stationEntry.rearDoorZ = rearDoorZ;
+        stationEntry.frontDoorZ = frontDoorZ;
+        toBoard = stationEntry.figures.filter((f) => !f.boarded).length;
+      }
+
+      // 挑選本站準備由前門落車的車內乘客 (優先下層與部分上層乘客)
+      const desiredAlight = STOP_ALIGHT_COUNTS[stop.id] !== undefined ? STOP_ALIGHT_COUNTS[stop.id] : 2;
+      const eligible = tramPassengers.filter(
+        (p) => p.state === 'seated' || p.state === 'standing' || p.state === 'boarding_walk'
+      );
+      eligible.sort((a, b) => (a.deck === 'lower' ? -1 : 1) - (b.deck === 'lower' ? -1 : 1));
+      const chosenAlighters = eligible.slice(0, Math.min(desiredAlight, eligible.length));
+
+      chosenAlighters.forEach((pax, idx) => {
+        if (pax.slot) {
+          pax.slot.occupied = false;
+          pax.slot = null;
+        }
+        pax.state = 'alighting_inside';
+        pax.exitOrder = idx;
+        pax.exitDelay = idx * 0.48;
+        pax.fig.leftLegPivot.rotation.x = 0;
+        pax.fig.rightLegPivot.rotation.x = 0;
+        pax.fig.leftArmPivot.rotation.x = 0;
+        pax.fig.rightArmPivot.rotation.x = 0;
+
+        if (pax.deck === 'upper') {
+          pax.waypoints = [
+            { x: 0.0, y: 2.68, z: pax.fig.root.position.z },
+            { x: 0.0, y: 2.68, z: 2.65 },
+            { x: 0.35, y: 0.68, z: 2.85 },
+            { x: -0.20, y: 0.68, z: 3.22 },
+            { x: -0.98, y: 0.46, z: 3.35 }
+          ];
+        } else {
+          pax.waypoints = [
+            { x: 0.0, y: 0.68, z: pax.fig.root.position.z },
+            { x: -0.20, y: 0.68, z: 3.22 },
+            { x: -0.98, y: 0.46, z: 3.35 }
+          ];
+        }
+      });
+
+      // 若有坐位因乘客落車而騰空，讓車內正在企位的乘客自動補位坐下
+      const remainingStandees = tramPassengers.filter((p) => p.state === 'standing');
+      remainingStandees.forEach((standee) => {
+        const freeSeat = tramCabinSlots.find(
+          (s) => s.type === 'seat' && !s.occupied && s.deck === standee.deck
+        );
+        if (freeSeat) {
+          if (standee.slot) standee.slot.occupied = false;
+          freeSeat.occupied = true;
+          standee.slot = freeSeat;
+          standee.state = 'boarding_walk';
+          standee.waypoints = [
+            { x: 0.0, y: standee.fig.root.position.y, z: freeSeat.z },
+            { x: freeSeat.x, y: freeSeat.y, z: freeSeat.z }
+          ];
+        }
+      });
+
+      gameState.boardingActive = true;
+      gameState.boardingProgress = 0;
+      gameState.currentBoardingStop = stop;
+      gameState.stopBoardTarget = toBoard;
+      gameState.stopBoardDone = 0;
+      gameState.stopAlightTarget = chosenAlighters.length;
+      gameState.stopAlightDone = 0;
+      gameState.boardingFallbackTimer = 0;
+    }
+
+    // 若玩家提早關門，讓尚未登車乘客退回月台排隊線、尚未落車乘客留於車廂企位
+    function cancelRemainingPassengerExchange() {
+      if (gameState.currentBoardingStop) {
+        const entry = stationPassengerGroups.find((p) => p.stopId === gameState.currentBoardingStop.id);
+        if (entry) {
+          entry.figures.forEach((f) => {
+            f.enteringDoor = false;
+          });
+        }
+      }
+      tramPassengers.forEach((pax) => {
+        if (pax.state === 'alighting_inside') {
+          const fallbackSlot = allocateNextCabinSlot();
+          pax.slot = fallbackSlot;
+          pax.deck = fallbackSlot.deck;
+          pax.state = 'boarding_walk';
+          pax.waypoints = [{ x: fallbackSlot.x, y: fallbackSlot.y, z: fallbackSlot.z }];
+        }
+      });
+    }
+
+    function moveCharacterAlongWaypoints(fig, waypoints, speed, dt, phase) {
+      if (!waypoints || waypoints.length === 0) return true;
+      const wp = waypoints[0];
+      const dx = wp.x - fig.root.position.x;
+      const dy = wp.y - fig.root.position.y;
+      const dz = wp.z - fig.root.position.z;
+      const dist = Math.hypot(dx, dy, dz);
+      const step = speed * dt;
+
+      const flatDist = Math.hypot(dx, dz);
+      if (flatDist > 0.015) {
+        const targetYaw = Math.atan2(dx, dz);
+        let diff = targetYaw - fig.root.rotation.y;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        fig.root.rotation.y += diff * Math.min(1, dt * 14);
+      }
+
+      const walkCycle = performance.now() * 0.011 + phase;
+      const swing = Math.sin(walkCycle);
+      fig.leftLegPivot.rotation.x = swing * 0.54;
+      fig.rightLegPivot.rotation.x = -swing * 0.54;
+      fig.leftArmPivot.rotation.x = -swing * 0.44;
+      fig.rightArmPivot.rotation.x = swing * 0.44;
+
+      if (dist <= step + 0.02) {
+        fig.root.position.set(wp.x, wp.y, wp.z);
+        waypoints.shift();
+        return waypoints.length === 0;
+      }
+
+      fig.root.position.x += (dx / dist) * step;
+      fig.root.position.y += (dy / dist) * step;
+      fig.root.position.z += (dz / dist) * step;
+      return false;
+    }
+
+    function updateStationAndTramPassengers(dt) {
+      const nowSec = performance.now() * 0.001;
+
+      // 車長頭部動態：停站開門時微轉頭望向對面的前門落車乘客，行車時目視前方路軌
+      if (tramDriverFig) {
+        const targetDriverHeadYaw = gameState.doorOpen ? -0.58 : Math.sin(nowSec * 0.9) * 0.06;
+        tramDriverFig.headGroup.rotation.y +=
+          (targetDriverHeadYaw - tramDriverFig.headGroup.rotation.y) * Math.min(1, dt * 6);
+      }
+
+      // 1. 更新各車站月台後門排隊上車隊伍與前門落車步行離開乘客
+      stationPassengerGroups.forEach((entry) => {
+        // 更新該站已從前門落車並沿安全島離開的行人
+        for (let w = entry.alightingWalkers.length - 1; w >= 0; w--) {
+          const walker = entry.alightingWalkers[w];
+          const finished = moveCharacterAlongWaypoints(walker.fig, walker.waypoints, 2.25, dt, walker.phase);
+          if (finished) {
+            entry.alightingGroup.remove(walker.fig.root);
+            entry.alightingWalkers.splice(w, 1);
+          }
+        }
+
+        if (!entry.group.visible || !entry.figures) return;
+
+        const isBoardingHere =
+          gameState.boardingActive &&
+          gameState.doorOpen &&
+          gameState.currentBoardingStop &&
+          gameState.currentBoardingStop.id === entry.stopId;
+        const distToTram = entry.stopS - gameState.s;
+        const tramApproaching = distToTram > -6 && distToTram < 42;
+
+        // 找出目前排在隊伍最前方的第一位未上車乘客，嚴格執行「一個接一個」由後門登車
+        const remainingQueue = entry.figures.filter((f) => !f.boarded);
+
+        remainingQueue.forEach((f, rankIdx) => {
+          if (isBoardingHere && gameState.doorAnim > 0.45) {
+            if (rankIdx === 0) {
+              // 隊首乘客：先沿月台對準電車後門 Z 座標，再轉身踏入後門 (-0.88)
+              const alignZDiff = entry.rearDoorZ - f.root.position.z;
+              if (!f.enteringDoor && Math.abs(alignZDiff) > 0.10) {
+                moveCharacterAlongWaypoints(
+                  f,
+                  [{ x: -1.85, y: 0.24, z: entry.rearDoorZ }],
+                  2.45,
+                  dt,
+                  f.phase
+                );
+              } else {
+                f.enteringDoor = true;
+                const steppedIn = moveCharacterAlongWaypoints(
+                  f,
+                  [{ x: -0.88, y: 0.56, z: entry.rearDoorZ }],
+                  2.15,
+                  dt,
+                  f.phase
+                );
+                if (steppedIn) {
+                  f.boarded = true;
+                  f.root.visible = false;
+                  gameState.stopBoardDone++;
+                  spawnBoardedPassengerInTram(f);
+                }
+              }
+            } else {
+              // 後方排隊乘客：依序向前遞補至後門候車線後方，保持 0.8m 排隊間距，絕不同時湧入
+              const queueTargetZ = entry.rearDoorZ - rankIdx * 0.80;
+              const distToSlot = Math.hypot(-1.92 - f.root.position.x, queueTargetZ - f.root.position.z);
+              if (distToSlot > 0.06) {
+                moveCharacterAlongWaypoints(
+                  f,
+                  [{ x: -1.92, y: 0.24, z: queueTargetZ }],
+                  2.1,
+                  dt,
+                  f.phase
+                );
+              } else {
+                f.root.rotation.y = 0;
+                f.leftLegPivot.rotation.x = 0;
+                f.rightLegPivot.rotation.x = 0;
+                f.leftArmPivot.rotation.x = 0;
+                f.rightArmPivot.rotation.x = 0;
+              }
+            }
+          } else {
+            // 非上下客狀態：整齊站立於月台後門候車區張望，隊首乘客在電車駛近時揮手截車
+            f.enteringDoor = false;
+            const idleTargetZ = -2.9 - rankIdx * 0.82;
+            f.root.position.x += (f.baseX - f.root.position.x) * Math.min(1, dt * 5);
+            f.root.position.y += (0.24 - f.root.position.y) * Math.min(1, dt * 5);
+            f.root.position.z += (idleTargetZ - f.root.position.z) * Math.min(1, dt * 4);
+            f.root.rotation.y = f.baseRotY;
+            f.leftLegPivot.rotation.x = 0;
+            f.rightLegPivot.rotation.x = 0;
+            f.leftArmPivot.rotation.x = Math.sin(nowSec * 1.5 + f.phase) * 0.06;
+            f.headGroup.rotation.y = Math.sin(nowSec * 1.8 + f.phase) * 0.22;
+
+            if (tramApproaching && rankIdx === 0) {
+              f.rightArmPivot.rotation.x = -2.35 + Math.sin(nowSec * 7.5 + f.phase) * 0.32;
+            } else {
+              f.rightArmPivot.rotation.x = -Math.sin(nowSec * 1.5 + f.phase) * 0.06;
+            }
+          }
+        });
+      });
+
+      // 2. 更新車廂內所有乘客 (剛由後門上車走向座位/企位、坐位觀景、企位握吊環搖晃、前門排隊拍卡落車)
+      const activeAlighters = tramPassengers
+        .filter((p) => p.state === 'alighting_inside')
+        .sort((a, b) => a.exitOrder - b.exitOrder);
+
+      for (let i = tramPassengers.length - 1; i >= 0; i--) {
+        const pax = tramPassengers[i];
+
+        if (pax.state === 'boarding_walk') {
+          const arrived = moveCharacterAlongWaypoints(pax.fig, pax.waypoints, 2.2, dt, pax.phase);
+          if (arrived && pax.slot) {
+            pax.deck = pax.slot.deck;
+            pax.state = pax.slot.type === 'seat' ? 'seated' : 'standing';
+            applyCabinSlotPose(pax.fig, pax.slot);
+          }
+        } else if (pax.state === 'seated') {
+          pax.fig.headGroup.rotation.y = Math.sin(nowSec * 1.3 + pax.phase) * 0.22;
+        } else if (pax.state === 'standing') {
+          // 滿座企位乘客：手握天花吊環，隨電車加減速與過彎自然輕微搖晃
+          pax.fig.headGroup.rotation.y = Math.sin(nowSec * 1.1 + pax.phase) * 0.16;
+          const swayPitch = THREE.MathUtils.clamp(-gameState.accel * 0.032, -0.08, 0.08);
+          pax.fig.root.rotation.x = swayPitch;
+        } else if (pax.state === 'alighting_inside') {
+          if (pax.exitDelay > 0) {
+            pax.exitDelay -= dt;
+            continue;
+          }
+          if (gameState.doorAnim < 0.45) continue;
+
+          // 前門落車亦維持單列秩序：若前一位落車乘客仍在前方 0.58m 內則稍候遞補
+          const idxInExitLine = activeAlighters.indexOf(pax);
+          if (idxInExitLine > 0) {
+            const aheadPax = activeAlighters[idxInExitLine - 1];
+            const distAhead = pax.fig.root.position.distanceTo(aheadPax.fig.root.position);
+            if (
+              aheadPax.fig.root.position.y < 1.2 &&
+              pax.fig.root.position.y < 1.2 &&
+              distAhead < 0.58
+            ) {
+              pax.fig.leftLegPivot.rotation.x = 0;
+              pax.fig.rightLegPivot.rotation.x = 0;
+              continue;
+            }
+          }
+
+          // 經過前門八達通機旁時輕抬右手拍卡
+          const nearOctopus =
+            pax.fig.root.position.y < 1.0 &&
+            pax.fig.root.position.z > 2.85 &&
+            pax.fig.root.position.x > -0.65;
+
+          const exitedDoor = moveCharacterAlongWaypoints(pax.fig, pax.waypoints, 2.25, dt, pax.phase);
+          if (nearOctopus) {
+            pax.fig.rightArmPivot.rotation.x = -1.25;
+          }
+
+          if (exitedDoor) {
+            if (tramDynamicPaxGroup) {
+              tramDynamicPaxGroup.remove(pax.fig.root);
+            }
+            tramPassengers.splice(i, 1);
+            gameState.stopAlightDone++;
+
+            if (gameState.currentBoardingStop) {
+              const stEntry = stationPassengerGroups.find(
+                (p) => p.stopId === gameState.currentBoardingStop.id
+              );
+              const fDoorZ = stEntry ? stEntry.frontDoorZ : 3.35;
+              spawnPlatformAlightingWalker(gameState.currentBoardingStop.id, pax, fDoorZ);
+            }
+          }
+        }
+      }
+    }
+
+    // 敲響「叮叮！」銅鈴時，提醒前方佔用東行電車軌的紅色的士切線避讓
+    function alertTrafficWithBell() {
+      let yieldedCount = 0;
+      trafficVehicles.forEach((v) => {
+        if (v.dir === 1 && !v.isBus) {
+          const distAhead = v.s - gameState.s;
+          if (distAhead > 3 && distAhead < 56 && Math.abs(v.laneOffset) < 2.2) {
+            v.targetLaneOffset = -5.8;
+            v.yieldTimer = 14.0;
+            yieldedCount++;
+          }
+        }
+      });
+      if (yieldedCount > 0) {
+        gameState.score += 15;
+        showToast('🔔 叮叮！前方紅色的士收到提示，正在切往左線禮讓電車 (+15分)');
+      }
+    }
+
+    function updateTrafficAndPedestrians(dt) {
+      if (!trackCurve) return;
+
+      trafficVehicles.forEach((v) => {
+        v.s += v.dir * v.speed * dt;
+        if (v.s > totalTrackLength - 14) v.s = 16;
+        if (v.s < 14) v.s = totalTrackLength - 16;
+
+        // 接近電車站安全島時，借軌行駛的東行的士自動避開安全島切入左車道
+        if (v.dir === 1 && Math.abs(v.targetLaneOffset) < 1.5) {
+          for (const st of TRAM_STOPS_DATA) {
+            if (Math.abs(v.s - st.s) < 22) {
+              v.targetLaneOffset = -5.8;
+              v.yieldTimer = 8.0;
+              break;
+            }
+          }
+        }
+
+        if (v.yieldTimer > 0) {
+          v.yieldTimer -= dt;
+        }
+
+        v.laneOffset += (v.targetLaneOffset - v.laneOffset) * Math.min(1, dt * 2.8);
+
+        const { point, tangent, right } = getTrackSampleAtDistance(v.s);
+        const yaw = Math.atan2(tangent.x, tangent.z) + (v.dir < 0 ? Math.PI : 0);
+        v.mesh.position.set(
+          point.x + right.x * v.laneOffset,
+          0.02,
+          point.z + right.z * v.laneOffset
+        );
+        v.mesh.rotation.y = yaw;
+      });
+
+      pedestrians.forEach((p) => {
+        p.s += p.dir * p.speed * dt;
+        if (p.s > totalTrackLength - 10) p.s = 12;
+        if (p.s < 10) p.s = totalTrackLength - 12;
+
+        // 途人自然邁步與雙手擺動動畫
+        p.walkPhase += dt * p.speed * 5.2;
+        const swing = Math.sin(p.walkPhase);
+        if (p.fig) {
+          p.fig.leftLegPivot.rotation.x = swing * 0.55;
+          p.fig.rightLegPivot.rotation.x = -swing * 0.55;
+          p.fig.leftArmPivot.rotation.x = -swing * 0.48;
+          p.fig.rightArmPivot.rotation.x = swing * 0.48;
+          p.fig.headGroup.rotation.y = Math.sin(p.walkPhase * 0.35) * 0.1;
+        }
+
+        const { point, tangent, right } = getTrackSampleAtDistance(p.s);
+        const yaw = Math.atan2(tangent.x, tangent.z) + (p.dir < 0 ? Math.PI : 0);
+        const stepBounce = Math.abs(swing) * 0.032;
+        p.mesh.position.set(
+          point.x + right.x * p.offset,
+          0.14 + stepBounce,
+          point.z + right.z * p.offset
+        );
+        p.mesh.rotation.y = yaw;
+      });
+
+      // 更新所有車站後門排隊登車、車廂坐位/企位與前門落車乘客動態
+      updateStationAndTramPassengers(dt);
+    }
+
+    // ============================================================================
+    // 8. 真實電車控制器物理、Spline 軌道跟隨、車門上下客與評分系統
+    // ============================================================================
+    let ebPenaltyCooldown = 0;
+
+    function setControllerNotch(newNotch) {
+      const clamped = Math.max(-5, Math.min(4, newNotch));
+      if (clamped > 0 && gameState.doorOpen) {
+        showToast('⚠️ 車門尚未關閉！請先按 [D] 或 [關門鈕] 再推進控制器');
+        return;
+      }
+
+      // 拉入較深制動或急煞時觸發氣動煞車洩氣聲
+      if (clamped <= -3 && clamped < gameState.notch && gameState.speed > 0.4) {
+        soundEngine.playAirBrakeHiss(Math.abs(clamped) / 4);
+      }
+
+      gameState.notch = clamped;
+
+      // 更新左側直立式控制器 UI 高亮
+      const items = document.querySelectorAll('#controller-track .notch-item');
+      items.forEach((el) => {
+        el.classList.remove('active-power', 'active-neutral', 'active-brake', 'active-eb');
+        const val = parseInt(el.getAttribute('data-notch'), 10);
+        if (val === clamped) {
+          if (val > 0) el.classList.add('active-power');
+          else if (val === 0) el.classList.add('active-neutral');
+          else if (val === -5) el.classList.add('active-eb');
+          else el.classList.add('active-brake');
+        }
+      });
+
+      // 更新底部 HUD 檔位文字
+      const hudNotch = document.getElementById('hud-notch');
+      if (clamped > 0) {
+        hudNotch.textContent = `P${clamped} 推進`;
+        hudNotch.className = 'font-black text-sm sm:text-base text-emerald-400';
+      } else if (clamped === 0) {
+        hudNotch.textContent = 'N 空檔';
+        hudNotch.className = 'font-black text-sm sm:text-base text-amber-300';
+      } else if (clamped === -5) {
+        hudNotch.textContent = 'EB 急煞';
+        hudNotch.className = 'font-black text-sm sm:text-base text-red-400';
+      } else {
+        hudNotch.textContent = `B${Math.abs(clamped)} 制動`;
+        hudNotch.className = 'font-black text-sm sm:text-base text-orange-400';
+      }
+
+      // 同步轉動 3D 駕駛室黃銅控制器手把
+      if (controllerHandleMesh) {
+        controllerHandleMesh.rotation.y = -clamped * 0.32;
+      }
+    }
+
+    function updateDoorUI() {
+      const btnDoor = document.getElementById('btn-door');
+      const doorBtnText = document.getElementById('door-btn-text');
+      const hudDoor = document.getElementById('hud-door');
+
+      if (gameState.doorOpen) {
+        btnDoor.classList.add('door-open');
+        doorBtnText.textContent = '關門';
+        hudDoor.textContent = '開啟中';
+        hudDoor.className = 'font-black text-sm sm:text-base text-amber-300';
+      } else {
+        btnDoor.classList.remove('door-open');
+        doorBtnText.textContent = '開門';
+        hudDoor.textContent = '已關閉';
+        hudDoor.className = 'font-black text-sm sm:text-base text-emerald-300';
+      }
+    }
+
+    function toggleTramDoors() {
+      if (!gameState.doorOpen && gameState.speed * 3.6 > 1.8) {
+        showToast('⚠️ 電車行駛中嚴禁開門！請先將電車完全煞停');
+        return;
+      }
+
+      gameState.doorOpen = !gameState.doorOpen;
+      soundEngine.playDoorSound(gameState.doorOpen);
+
+      if (gameState.doorOpen) {
+        gameState.speed = 0;
+        if (gameState.notch > 0) setControllerNotch(0);
+
+        // 檢查是否位於下一站的黃線停靠區 (±8.5m)
+        if (gameState.nextStopIdx < TRAM_STOPS_DATA.length) {
+          const nextStop = TRAM_STOPS_DATA[gameState.nextStopIdx];
+          const errDist = Math.abs(nextStop.s - gameState.s);
+          if (errDist <= 8.5 && !nextStop.boarded) {
+            startStationPassengerExchange(nextStop);
+
+            const panel = document.getElementById('boarding-panel');
+            const accEl = document.getElementById('boarding-accuracy');
+            const titleEl = document.getElementById('boarding-title');
+            titleEl.textContent = `🚏 ${nextStop.zh} 上下客中...`;
+
+            if (errDist <= 2.5) {
+              accEl.textContent = `精準停靠 (${errDist.toFixed(1)}m)`;
+              accEl.className = 'px-1.5 py-0.5 rounded bg-emerald-500/30 text-emerald-200';
+            } else if (errDist <= 5.5) {
+              accEl.textContent = `良好停靠 (${errDist.toFixed(1)}m)`;
+              accEl.className = 'px-1.5 py-0.5 rounded bg-amber-500/30 text-amber-200';
+            } else {
+              accEl.textContent = `邊緣停靠 (${errDist.toFixed(1)}m)`;
+              accEl.className = 'px-1.5 py-0.5 rounded bg-orange-500/30 text-orange-200';
+            }
+            panel.classList.remove('hidden');
+          } else {
+            showToast('🚪 車門已開啟（目前非車站黃線停靠區）');
+          }
+        }
+      } else {
+        // 關閉車門
+        if (gameState.boardingActive && gameState.boardingProgress < 100) {
+          cancelRemainingPassengerExchange();
+          gameState.boardingActive = false;
+          gameState.satisfaction = Math.max(0, gameState.satisfaction - 10);
+          document.getElementById('boarding-panel').classList.add('hidden');
+          showToast('⚠️ 乘客尚未完成上下車便提早關門！滿意度 -10%');
+        } else {
+          document.getElementById('boarding-panel').classList.add('hidden');
+          showToast('🚪 車門已關妥，可推進控制器繼續行駛');
+        }
+      }
+
+      updateDoorUI();
+    }
+
+    function updateTramPhysics(dt) {
+      if (ebPenaltyCooldown > 0) ebPenaltyCooldown -= dt;
+
+      const MAX_SPEED_MPS = 12.2; // 約 44 km/h
+      let targetAccel = 0;
+
+      if (gameState.doorOpen) {
+        targetAccel = 0;
+        gameState.speed = 0;
+      } else if (gameState.notch > 0) {
+        // 串並聯電阻控制器 1~4 段加速曲線
+        const notchTargetSpeed = [0, 4.2, 7.0, 9.8, MAX_SPEED_MPS][gameState.notch];
+        if (gameState.speed < notchTargetSpeed) {
+          const powerFactor = 0.45 + gameState.notch * 0.28;
+          targetAccel = powerFactor * (1 - (gameState.speed / (MAX_SPEED_MPS + 1.8)) * 0.45);
+        } else {
+          targetAccel = -0.14;
+        }
+      } else if (gameState.notch === 0) {
+        // 空檔惰行滾動阻力
+        targetAccel = gameState.speed > 0 ? -0.16 : 0;
+      } else if (gameState.notch >= -4) {
+        // 電阻與氣動常用制動 B1~B4
+        const brakeDecel = [0, 0.85, 1.55, 2.35, 3.2][Math.abs(gameState.notch)];
+        targetAccel = gameState.speed > 0 ? -brakeDecel : 0;
+      } else {
+        // 緊急磁軌煞車 EB
+        targetAccel = gameState.speed > 0 ? -4.85 : 0;
+        if (gameState.speed > 4.5 && ebPenaltyCooldown <= 0) {
+          ebPenaltyCooldown = 4.0;
+          gameState.satisfaction = Math.max(0, gameState.satisfaction - 6);
+          showToast('⚠️ 高速使用緊急煞車 (EB)，車廂劇烈晃動！乘客滿意度 -6%');
+        }
+      }
+
+      // 檢查前方軌道是否有未切線的紅色的士阻擋
+      for (const v of trafficVehicles) {
+        if (v.dir === 1 && Math.abs(v.laneOffset) < 1.55) {
+          const gap = v.s - gameState.s;
+          if (gap > 0 && gap < 8.2 && gameState.speed > v.speed) {
+            gameState.speed = Math.max(0, v.speed - 0.5);
+            targetAccel = Math.min(targetAccel, -1.5);
+            if (ebPenaltyCooldown <= 0) {
+              ebPenaltyCooldown = 3.0;
+              showToast('🚕 前方紅色的士佔用軌道！請按 [空白鍵 / 🔔] 叮叮提醒切線');
+            }
+          }
+        }
+      }
+
+      const prevSpeed = gameState.speed;
+      gameState.speed = Math.max(0, Math.min(MAX_SPEED_MPS, gameState.speed + targetAccel * dt));
+      gameState.accel = (gameState.speed - prevSpeed) / Math.max(0.001, dt);
+
+      // 剛好煞停瞬間發出細微氣動洩氣聲
+      if (prevSpeed > 0.35 && gameState.speed === 0 && gameState.notch < 0) {
+        soundEngine.playAirBrakeHiss(0.65);
+      }
+
+      gameState.s = Math.min(totalTrackLength - 14, gameState.s + gameState.speed * dt);
+
+      // 鋼輪旋轉與每 11 公尺鋼軌接縫「喀啦喀啦」聲
+      if (gameState.speed > 0.05) {
+        const wheelAngleDelta = (gameState.speed * dt) / 0.32;
+        tramWheels.forEach((w) => {
+          w.rotation.x += wheelAngleDelta;
+        });
+
+        const jointIdx = Math.floor(gameState.s / 11);
+        if (jointIdx !== gameState.lastRailJointIndex) {
+          gameState.lastRailJointIndex = jointIdx;
+          soundEngine.playRailClack(gameState.speed);
+        }
+      }
+
+      // 更新牽引馬達電流嗡嗡聲與前後摺疊木門開關動畫
+      soundEngine.updateMotor(gameState.speed, gameState.notch);
+
+      const targetDoor = gameState.doorOpen ? 1 : 0;
+      gameState.doorAnim += (targetDoor - gameState.doorAnim) * Math.min(1, dt * 8.0);
+      doorPanels.forEach((d, idx) => {
+        const dirSign = idx === 0 ? 1 : -1;
+        d.pivot.rotation.y = dirSign * gameState.doorAnim * 1.35;
+        d.pivot.position.z = d.baseZ + dirSign * 0.34 * gameState.doorAnim;
+      });
+
+      // 處理車站上下客進度 (真實連動後門排隊逐一登車 + 前門逐一拍卡落車完成度)
+      if (gameState.boardingActive && gameState.currentBoardingStop) {
+        const totalOps = gameState.stopBoardTarget + gameState.stopAlightTarget;
+        if (totalOps === 0) {
+          gameState.boardingFallbackTimer += dt;
+          gameState.boardingProgress = Math.min(100, gameState.boardingFallbackTimer * 110);
+        } else {
+          const doneOps = gameState.stopBoardDone + gameState.stopAlightDone;
+          const smoothTarget = Math.min(99, (doneOps / totalOps) * 100 + 8);
+          if (doneOps >= totalOps) {
+            gameState.boardingProgress = 100;
+          } else {
+            gameState.boardingProgress = Math.max(
+              gameState.boardingProgress,
+              Math.min(smoothTarget, gameState.boardingProgress + dt * 28)
+            );
+          }
+        }
+
+        document.getElementById('boarding-bar').style.width = `${gameState.boardingProgress.toFixed(0)}%`;
+        const subEl = document.getElementById('boarding-sub');
+        if (subEl && gameState.boardingProgress < 100) {
+          subEl.textContent = `後門排隊上車：${gameState.stopBoardDone}/${gameState.stopBoardTarget} 人 ｜ 前門拍卡落車：${gameState.stopAlightDone}/${gameState.stopAlightTarget} 人`;
+        }
+
+        if (gameState.boardingProgress >= 100) {
+          const stop = gameState.currentBoardingStop;
+          stop.boarded = true;
+          gameState.boardingActive = false;
+          gameState.stopsCompleted++;
+
+          const errDist = Math.abs(stop.s - gameState.s);
+          const stopScore = errDist <= 2.5 ? 180 : (errDist <= 5.5 ? 140 : 100);
+          gameState.score += stopScore;
+          gameState.satisfaction = Math.min(100, gameState.satisfaction + 3);
+
+          soundEngine.playStationCompleteChime();
+          document.getElementById('boarding-title').textContent = `✅ ${stop.zh} 上下客完成 (+${stopScore}分)`;
+          if (subEl) {
+            subEl.textContent = '上下客完畢！請按 [D] 或 [關門鈕] 繼續行駛';
+          }
+
+          gameState.nextStopIdx++;
+          if (gameState.nextStopIdx >= TRAM_STOPS_DATA.length && !gameState.finished) {
+            gameState.finished = true;
+            setTimeout(showTerminusSummaryModal, 900);
+          } else {
+            showToast(`✅ ${stop.zh} 上下客完成 (+${stopScore}分)！請關門前往下一站`);
+          }
+        }
+      }
+
+      // 偵測飛站（超過下一站 20 公尺未停靠上下客）
+      if (gameState.nextStopIdx < TRAM_STOPS_DATA.length) {
+        const nextStop = TRAM_STOPS_DATA[gameState.nextStopIdx];
+        if (!nextStop.boarded && gameState.s - nextStop.s > 20) {
+          gameState.satisfaction = Math.max(0, gameState.satisfaction - 15);
+          showToast(`⚠️ 飛站未停靠：${nextStop.zh}！乘客滿意度 -15%`);
+          gameState.nextStopIdx++;
+          if (gameState.nextStopIdx >= TRAM_STOPS_DATA.length && !gameState.finished) {
+            gameState.finished = true;
+            setTimeout(showTerminusSummaryModal, 900);
+          }
+        }
+      }
+
+      updateTramTransformOnSpline(dt);
+    }
+
+    // 讓雙層電車嚴格沿著真實軌道 Spline 曲線行駛，並模擬過彎離心傾側與加減速俯仰
+    function updateTramTransformOnSpline(dt) {
+      if (!trackCurve || !tramRoot) return;
+
+      const bogieHalfSpan = 2.3;
+      const rearSample = getTrackSampleAtDistance(Math.max(0, gameState.s - bogieHalfSpan));
+      const frontSample = getTrackSampleAtDistance(Math.min(totalTrackLength, gameState.s + bogieHalfSpan));
+
+      const centerPos = rearSample.point.clone().add(frontSample.point).multiplyScalar(0.5);
+      const forwardDir = frontSample.point.clone().sub(rearSample.point).normalize();
+      if (forwardDir.lengthSq() < 0.0001) {
+        forwardDir.copy(frontSample.tangent);
+      }
+
+      const headingYaw = Math.atan2(forwardDir.x, forwardDir.z);
+      tramRoot.position.copy(centerPos);
+      tramRoot.rotation.y = headingYaw;
+
+      // 計算軌道曲率以模擬過彎離心側傾與加減速車身俯仰
+      const crossY = rearSample.tangent.x * frontSample.tangent.z - rearSample.tangent.z * frontSample.tangent.x;
+      const curvature = crossY / (bogieHalfSpan * 2);
+      const targetRoll = THREE.MathUtils.clamp(curvature * gameState.speed * gameState.speed * 0.14, -0.055, 0.055);
+      const targetPitch = THREE.MathUtils.clamp(-gameState.accel * 0.0085, -0.03, 0.03);
+
+      const smooth = dt > 0 ? Math.min(1, dt * 8) : 1;
+      gameState.rollAngle += (targetRoll - gameState.rollAngle) * smooth;
+      gameState.pitchAngle += (targetPitch - gameState.pitchAngle) * smooth;
+
+      if (tramBodyTiltGroup) {
+        tramBodyTiltGroup.rotation.z = gameState.rollAngle;
+        tramBodyTiltGroup.rotation.x = gameState.pitchAngle;
+      }
+
+      // 更新三種攝影機視角
+      if (!camera) return;
+      if (tramDriverFig) {
+        tramDriverFig.root.visible = gameState.cameraMode !== 0;
+      }
+      const viewYaw = headingYaw + lookOffset.yaw;
+      const lookDir = new THREE.Vector3(Math.sin(viewYaw), lookOffset.pitch * 0.7, Math.cos(viewYaw));
+
+      if (gameState.cameraMode === 0) {
+        // 0: 駕駛室第一人稱視角 (對應車長位於前門落車口正對面 +X 側的真實駕駛位置)
+        const cabLocal = new THREE.Vector3(0.42, 2.12, 3.68);
+        cabLocal.applyAxisAngle(new THREE.Vector3(0, 1, 0), headingYaw);
+        const camPos = centerPos.clone().add(cabLocal);
+        camera.position.copy(camPos);
+        camera.lookAt(camPos.clone().addScaledVector(lookDir, 25));
+      } else if (gameState.cameraMode === 1) {
+        // 1: 車尾經典追隨視角
+        const chaseOffset = new THREE.Vector3(
+          -Math.sin(viewYaw) * 12.2,
+          6.4 - lookOffset.pitch * 5.0,
+          -Math.cos(viewYaw) * 12.2
+        );
+        const targetCamPos = centerPos.clone().add(chaseOffset);
+        if (dt > 0) {
+          camera.position.lerp(targetCamPos, Math.min(1, dt * 10));
+        } else {
+          camera.position.copy(targetCamPos);
+        }
+        camera.lookAt(centerPos.x + forwardDir.x * 5.5, 2.7, centerPos.z + forwardDir.z * 5.5);
+      } else {
+        // 2: 高空街景俯瞰視角
+        const birdPos = new THREE.Vector3(
+          centerPos.x - Math.sin(viewYaw) * 20,
+          36,
+          centerPos.z - Math.cos(viewYaw) * 20
+        );
+        camera.position.copy(birdPos);
+        camera.lookAt(centerPos.x + forwardDir.x * 10, 1.5, centerPos.z + forwardDir.z * 10);
+      }
+    }
+
+    // ============================================================================
+    // 9. OpenStreetMap Overpass API 背景靜默自動整合 (3 秒逾時保護，無需手動按鈕)
+    // ============================================================================
+    async function silentSyncOpenStreetMapGIS() {
+      const statusText = document.getElementById('gis-status-text');
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 3000);
+
+      // 查詢上環至銅鑼灣走廊的 railway=tram 與周邊具層數標記之 building
+      const query = `[out:json][timeout:3];(way["railway"="tram"](22.276,114.149,22.289,114.186);way["building"]["building:levels"](22.277,114.150,22.288,114.185););out center 180;`;
+
+      try {
+        const res = await fetch('https://overpass-api.de/api/interpreter', {
+          method: 'POST',
+          body: 'data=' + encodeURIComponent(query),
+          signal: controller.signal
+        });
+        clearTimeout(timeoutId);
+
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const json = await res.json();
+
+        const osmBuildings = [];
+        let tramWayCount = 0;
+
+        if (json && Array.isArray(json.elements)) {
+          json.elements.forEach((el) => {
+            if (el.tags && el.tags.railway === 'tram') {
+              tramWayCount++;
+            } else if (el.tags && el.tags.building && el.center) {
+              const levels = parseInt(el.tags['building:levels'], 10) || 12;
+              osmBuildings.push({
+                lat: el.center.lat,
+                lon: el.center.lon,
+                h: Math.min(210, Math.max(16, levels * 3.6)),
+                w: 16 + (el.id % 9),
+                d: 16 + ((el.id >> 2) % 9),
+                yaw: ((el.id % 180) * Math.PI) / 180
+              });
+            }
+          });
+        }
+
+        // 若玩家尚未駛離起點區，無縫套用即時 OSM 建築群；若已在行駛中亦保持平順不重置進度
+        const savedS = gameState.s;
+        const boardedStates = TRAM_STOPS_DATA.map((st) => st.boarded);
+        buildHongKongWorld(FALLBACK_TRAM_TRACK_LATLON, osmBuildings);
+        TRAM_STOPS_DATA.forEach((st, idx) => {
+          st.boarded = boardedStates[idx];
+        });
+        stationPassengerGroups.forEach((p) => {
+          const st = TRAM_STOPS_DATA.find((s) => s.id === p.stopId);
+          if (st && st.boarded) p.group.visible = false;
+        });
+        gameState.s = savedS;
+        applyWeatherMode(currentWeatherMode);
+        updateTramTransformOnSpline(0);
+
+        if (statusText) {
+          statusText.textContent = `已自動融合 OpenStreetMap 即時圖資（${tramWayCount} 段電車軌與 ${osmBuildings.length} 棟真實地標建築）與 WGS84 座標。`;
+        }
+      } catch (err) {
+        clearTimeout(timeoutId);
+        // 靜默無縫維持內建 100% 真實香港島東行線 WGS84 經緯度數據，不打擾玩家
+      }
+    }
+
+    // ============================================================================
+    // 9.5 左上角 HiDPI 2D 路線小地圖渲染引擎 (全線總覽 & 周邊 300m 雷達)
+    // ============================================================================
+    function getDistrictNameByProgress(u) {
+      if (u < 0.18) return '上環';
+      if (u < 0.39) return '中環';
+      if (u < 0.56) return '金鐘';
+      if (u < 0.85) return '灣仔';
+      return '銅鑼灣';
+    }
+
+    function renderRouteMinimap() {
+      const canvas = document.getElementById('minimap-canvas');
+      if (!canvas || !trackCurve || minimapTrackPoints.length === 0) return;
+
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const targetW = Math.round(rect.width * dpr);
+      const targetH = Math.round(rect.height * dpr);
+      if (canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW;
+        canvas.height = targetH;
+      }
+
+      const ctx = canvas.getContext('2d');
+      ctx.save();
+      ctx.scale(dpr, dpr);
+      const W = rect.width;
+      const H = rect.height;
+
+      // 1. 深墨綠夜光雷達底色與細緻經緯網格
+      ctx.fillStyle = '#061610';
+      ctx.fillRect(0, 0, W, H);
+
+      ctx.strokeStyle = 'rgba(74, 222, 128, 0.08)';
+      ctx.lineWidth = 1;
+      const gridStep = 22;
+      for (let gx = (W % gridStep) / 2; gx < W; gx += gridStep) {
+        ctx.beginPath();
+        ctx.moveTo(gx, 0);
+        ctx.lineTo(gx, H);
+        ctx.stroke();
+      }
+      for (let gy = (H % gridStep) / 2; gy < H; gy += gridStep) {
+        ctx.beginPath();
+        ctx.moveTo(0, gy);
+        ctx.lineTo(W, gy);
+        ctx.stroke();
+      }
+
+      const tramSample = getTrackSampleAtDistance(gameState.s);
+      const tramX = tramSample.point.x;
+      const tramZ = tramSample.point.z;
+      const tramHeading = Math.atan2(tramSample.tangent.x, tramSample.tangent.z);
+      const pulse = 0.5 + 0.5 * Math.sin(performance.now() * 0.007);
+
+      if (minimapMode === 'overview') {
+        // ==================== 模式 A：全線 WGS84 總覽 ====================
+        let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+        for (const pt of minimapTrackPoints) {
+          if (pt.x < minX) minX = pt.x;
+          if (pt.x > maxX) maxX = pt.x;
+          if (pt.z < minZ) minZ = pt.z;
+          if (pt.z > maxZ) maxZ = pt.z;
+        }
+
+        const padX = 18;
+        const padY = 18;
+        const spanX = Math.max(1, maxX - minX);
+        const spanZ = Math.max(1, maxZ - minZ);
+        const scale = Math.min((W - padX * 2) / spanX, (H - padY * 2) / spanZ);
+        const cx = (minX + maxX) * 0.5;
+        const cz = (minZ + maxZ) * 0.5;
+
+        const toMapXY = (wx, wz) => ({
+          x: W * 0.5 + (wx - cx) * scale,
+          y: H * 0.5 + (wz - cz) * scale * 1.35 // 適度放大南北縱向曲率以便清晰辨識港島北岸弧線
+        });
+
+        // 繪製北側維多利亞港海岸示意淺藍水紋線
+        ctx.fillStyle = 'rgba(14, 116, 144, 0.16)';
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(W, 0);
+        ctx.lineTo(W, H * 0.26);
+        ctx.quadraticCurveTo(W * 0.52, H * 0.42, 0, H * 0.16);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.25)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(0, H * 0.16);
+        ctx.quadraticCurveTo(W * 0.52, H * 0.42, W, H * 0.26);
+        ctx.stroke();
+
+        // 繪製五個行政區地名浮水印
+        const districts = [
+          { name: '上環', u: 0.05, dy: 14 },
+          { name: '中環', u: 0.26, dy: -11 },
+          { name: '金鐘', u: 0.46, dy: 15 },
+          { name: '灣仔', u: 0.69, dy: -11 },
+          { name: '銅鑼灣', u: 0.93, dy: -12 }
+        ];
+        ctx.font = '700 9px "Noto Sans TC", sans-serif';
+        ctx.fillStyle = 'rgba(167, 243, 208, 0.52)';
+        ctx.textAlign = 'center';
+        districts.forEach((d) => {
+          const p = trackCurve.getPointAt(d.u);
+          const mp = toMapXY(p.x, p.z);
+          ctx.fillText(d.name, THREE.MathUtils.clamp(mp.x, 18, W - 18), THREE.MathUtils.clamp(mp.y + d.dy, 10, H - 5));
+        });
+
+        // 繪製未行駛全線軌道底線
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.42)';
+        ctx.lineWidth = 2.4;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        minimapTrackPoints.forEach((pt, idx) => {
+          const m = toMapXY(pt.x, pt.z);
+          if (idx === 0) ctx.moveTo(m.x, m.y);
+          else ctx.lineTo(m.x, m.y);
+        });
+        ctx.stroke();
+
+        // 繪製已完成路段翠綠亮金軌跡
+        ctx.strokeStyle = '#34d399';
+        ctx.lineWidth = 3.0;
+        ctx.beginPath();
+        let started = false;
+        for (const pt of minimapTrackPoints) {
+          if (pt.s <= gameState.s) {
+            const m = toMapXY(pt.x, pt.z);
+            if (!started) {
+              ctx.moveTo(m.x, m.y);
+              started = true;
+            } else {
+              ctx.lineTo(m.x, m.y);
+            }
+          }
+        }
+        const currMap = toMapXY(tramX, tramZ);
+        if (started) ctx.lineTo(currMap.x, currMap.y);
+        ctx.stroke();
+
+        // 繪製沿線 9 座真實車站節點與下一站脈衝金圈
+        TRAM_STOPS_DATA.forEach((st, idx) => {
+          const m = toMapXY(st.posXZ.x, st.posXZ.z);
+          const isNext = idx === gameState.nextStopIdx;
+
+          if (isNext) {
+            ctx.strokeStyle = `rgba(251, 191, 36, ${0.45 + pulse * 0.5})`;
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            ctx.arc(m.x, m.y, 5.2 + pulse * 3.2, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+
+          ctx.fillStyle = st.boarded ? '#34d399' : (isNext ? '#fbbf24' : '#cbd5e1');
+          ctx.beginPath();
+          ctx.arc(m.x, m.y, isNext ? 3.5 : 2.3, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        // 繪製 #120 電車即時位置與行進方向箭頭
+        const nextPt = getTrackSampleAtDistance(Math.min(totalTrackLength, gameState.s + 35)).point;
+        const nextMap = toMapXY(nextPt.x, nextPt.z);
+        const mapAngle = Math.atan2(nextMap.y - currMap.y, nextMap.x - currMap.x);
+
+        ctx.save();
+        ctx.translate(currMap.x, currMap.y);
+        ctx.rotate(mapAngle);
+
+        ctx.shadowColor = '#fbbf24';
+        ctx.shadowBlur = 8;
+        ctx.fillStyle = '#fde047';
+        ctx.beginPath();
+        ctx.moveTo(6.5, 0);
+        ctx.lineTo(-4.5, -4.0);
+        ctx.lineTo(-2.5, 0);
+        ctx.lineTo(-4.5, 4.0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      } else {
+        // ==================== 模式 B：周邊 300m 動態雷達 ====================
+        const radarRadiusMeters = 220;
+        const scale = Math.min(W, H) / (radarRadiusMeters * 2) * 1.35;
+
+        const toRadarXY = (wx, wz) => ({
+          x: W * 0.5 + (wx - tramX) * scale,
+          y: H * 0.5 + (wz - tramZ) * scale
+        });
+
+        // 雷達同心距離環
+        ctx.strokeStyle = 'rgba(52, 211, 153, 0.16)';
+        ctx.lineWidth = 1;
+        [24, 46].forEach((r) => {
+          ctx.beginPath();
+          ctx.arc(W * 0.5, H * 0.5, r, 0, Math.PI * 2);
+          ctx.stroke();
+        });
+
+        // 繪製附近軌道線
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.5)';
+        ctx.lineWidth = 3.2;
+        ctx.beginPath();
+        let first = true;
+        for (let ds = -240; ds <= 240; ds += 8) {
+          const sVal = THREE.MathUtils.clamp(gameState.s + ds, 0, totalTrackLength);
+          const pt = getTrackSampleAtDistance(sVal).point;
+          const m = toRadarXY(pt.x, pt.z);
+          if (first) {
+            ctx.moveTo(m.x, m.y);
+            first = false;
+          } else {
+            ctx.lineTo(m.x, m.y);
+          }
+        }
+        ctx.stroke();
+
+        // 已行駛段高亮
+        ctx.strokeStyle = '#34d399';
+        ctx.lineWidth = 3.4;
+        ctx.beginPath();
+        first = true;
+        for (let ds = -240; ds <= 0; ds += 8) {
+          const sVal = THREE.MathUtils.clamp(gameState.s + ds, 0, totalTrackLength);
+          const pt = getTrackSampleAtDistance(sVal).point;
+          const m = toRadarXY(pt.x, pt.z);
+          if (first) {
+            ctx.moveTo(m.x, m.y);
+            first = false;
+          } else {
+            ctx.lineTo(m.x, m.y);
+          }
+        }
+        ctx.stroke();
+
+        // 顯示周邊紅色的士與雙層巴士即時光點
+        trafficVehicles.forEach((v) => {
+          if (Math.abs(v.s - gameState.s) < 230) {
+            const m = toRadarXY(v.mesh.position.x, v.mesh.position.z);
+            ctx.fillStyle = v.isBus ? '#f59e0b' : '#ef4444';
+            ctx.beginPath();
+            ctx.arc(m.x, m.y, v.isBus ? 2.8 : 2.1, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        });
+
+        // 顯示周邊電車站與站名
+        ctx.font = '700 9px "Noto Sans TC", sans-serif';
+        ctx.textAlign = 'left';
+        TRAM_STOPS_DATA.forEach((st, idx) => {
+          if (Math.abs(st.s - gameState.s) < 250) {
+            const m = toRadarXY(st.posXZ.x, st.posXZ.z);
+            const isNext = idx === gameState.nextStopIdx;
+            if (isNext) {
+              ctx.strokeStyle = `rgba(251, 191, 36, ${0.45 + pulse * 0.5})`;
+              ctx.lineWidth = 1.8;
+              ctx.beginPath();
+              ctx.arc(m.x, m.y, 5.5 + pulse * 3, 0, Math.PI * 2);
+              ctx.stroke();
+            }
+            ctx.fillStyle = st.boarded ? '#34d399' : '#fbbf24';
+            ctx.beginPath();
+            ctx.arc(m.x, m.y, 3.4, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#fef08a';
+            ctx.fillText(st.zh.replace(/（.*）/, ''), m.x + 6, m.y + 3);
+          }
+        });
+
+        // 中心 #120 電車箭頭
+        ctx.save();
+        ctx.translate(W * 0.5, H * 0.5);
+        ctx.rotate(Math.PI * 0.5 - tramHeading);
+        ctx.fillStyle = '#fde047';
+        ctx.beginPath();
+        ctx.moveTo(7, 0);
+        ctx.lineTo(-5, -4.2);
+        ctx.lineTo(-2.6, 0);
+        ctx.lineTo(-5, 4.2);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      ctx.restore();
+    }
+
+    // ============================================================================
+    // 10. HUD 儀表板更新、鍵盤與手機觸控響應式互動綁定
+    // ============================================================================
+    let toastTimer = null;
+    function showToast(msg) {
+      const box = document.getElementById('center-toast');
+      const txt = document.getElementById('toast-text');
+      txt.textContent = msg;
+      box.classList.remove('hidden');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        box.classList.add('hidden');
+      }, 2800);
+    }
+
+    function triggerDingDingBell() {
+      soundEngine.playDingDing();
+      alertTrafficWithBell();
+
+      const bellBtn = document.getElementById('btn-bell');
+      const bellIcon = document.getElementById('bell-icon');
+      bellBtn.classList.add('ringing');
+      bellIcon.classList.remove('bell-animate');
+      void bellIcon.offsetWidth;
+      bellIcon.classList.add('bell-animate');
+      setTimeout(() => bellBtn.classList.remove('ringing'), 200);
+    }
+
+    function cycleCameraView() {
+      gameState.cameraMode = (gameState.cameraMode + 1) % 3;
+      lookOffset.yaw = 0;
+      lookOffset.pitch = 0;
+      const names = ['駕駛室', '追隨視角', '高空俯瞰'];
+      document.getElementById('cam-label').textContent = names[gameState.cameraMode];
+      showToast(`📷 視角切換：${names[gameState.cameraMode]}`);
+    }
+
+    function updateHUD() {
+      const speedKmh = Math.round(gameState.speed * 3.6);
+      document.getElementById('hud-speed').textContent = speedKmh;
+
+      // 時速表指針 (-135deg ~ +135deg 對應 0 ~ 50 km/h)
+      const ratio = Math.min(1, (gameState.speed * 3.6) / 50);
+      const deg = -135 + ratio * 270;
+      document.getElementById('speed-needle').setAttribute('transform', `rotate(${deg.toFixed(1)} 50 50)`);
+      const arcLen = (ratio * 188).toFixed(1);
+      document.getElementById('speed-arc').setAttribute('stroke-dasharray', `${arcLen} 252`);
+
+      document.getElementById('hud-score').textContent = gameState.score;
+      const satEl = document.getElementById('hud-satisfaction');
+      satEl.textContent = `${gameState.satisfaction}%`;
+      satEl.className = `font-black text-sm sm:text-base ${
+        gameState.satisfaction >= 80
+          ? 'text-emerald-300'
+          : gameState.satisfaction >= 50
+          ? 'text-amber-300'
+          : 'text-red-400'
+      }`;
+
+      // 即時統計車廂內坐位與企位乘客數量
+      const paxHudEl = document.getElementById('hud-passengers');
+      if (paxHudEl) {
+        const seatedCnt = tramPassengers.filter(
+          (p) => p.slot && p.slot.type === 'seat'
+        ).length;
+        const standingCnt = Math.max(0, tramPassengers.length - seatedCnt);
+        paxHudEl.textContent = `${seatedCnt >= 16 ? '16滿座' : `${seatedCnt}座`} / ${standingCnt}企`;
+        paxHudEl.className = `font-black text-sm sm:text-base ${
+          standingCnt > 0 ? 'text-amber-300' : 'text-amber-100'
+        }`;
+      }
+
+      // 更新左上角下一站距離與黃線停靠區提示徽章
+      const badge = document.getElementById('stop-zone-badge');
+      if (gameState.nextStopIdx < TRAM_STOPS_DATA.length) {
+        const nextStop = TRAM_STOPS_DATA[gameState.nextStopIdx];
+        const dist = nextStop.s - gameState.s;
+        document.getElementById('next-stop-name').textContent = `${nextStop.zh} ${nextStop.en}`;
+        document.getElementById('next-stop-dist').textContent = `${Math.max(0, Math.round(dist))} m`;
+
+        if (Math.abs(dist) <= 8.5) {
+          badge.classList.remove('hidden');
+        } else {
+          badge.classList.add('hidden');
+        }
+      } else {
+        document.getElementById('next-stop-name').textContent = '銅鑼灣（波斯富街）總站 已抵達';
+        document.getElementById('next-stop-dist').textContent = '終點站';
+        badge.classList.add('hidden');
+      }
+
+      // 更新左上小地圖分區標籤、全線進度百分比並重繪小地圖
+      const progressRatio = THREE.MathUtils.clamp(gameState.s / Math.max(1, totalTrackLength), 0, 1);
+      const distBadge = document.getElementById('minimap-district');
+      if (distBadge) distBadge.textContent = getDistrictNameByProgress(progressRatio);
+      const progTxt = document.getElementById('minimap-progress-text');
+      if (progTxt) progTxt.textContent = `${Math.round(progressRatio * 100)}%`;
+
+      renderRouteMinimap();
+    }
+
+    function showTerminusSummaryModal() {
+      document.getElementById('sum-score').textContent = gameState.score;
+      document.getElementById('sum-stops').textContent = `${gameState.stopsCompleted} / ${TRAM_STOPS_DATA.length} 站`;
+      document.getElementById('sum-satisfaction').textContent = `${gameState.satisfaction}%`;
+
+      let rank = '見習電車車長';
+      if (gameState.score >= 1250 && gameState.satisfaction >= 85) rank = '🏅 特等金牌電車車長';
+      else if (gameState.score >= 850) rank = '🥈 資深優良電車車長';
+      else if (gameState.score >= 450) rank = '🥉 合格港島電車車長';
+      document.getElementById('sum-rank').textContent = rank;
+
+      document.getElementById('summary-modal').classList.remove('hidden');
+    }
+
+    function resetGameToWesternMarket() {
+      TRAM_STOPS_DATA.forEach((st, idx) => {
+        st.boarded = idx === 0;
+      });
+      stationPassengerGroups.forEach((p) => {
+        p.group.visible = p.stopId !== 0;
+        if (p.alightingGroup) {
+          while (p.alightingGroup.children.length > 0) {
+            p.alightingGroup.remove(p.alightingGroup.children[0]);
+          }
+        }
+        p.alightingWalkers = [];
+        if (p.figures) {
+          p.figures.forEach((f) => {
+            f.boarded = false;
+            f.enteringDoor = false;
+            f.root.visible = true;
+            f.root.position.set(f.baseX, 0.24, f.baseZ);
+            f.root.rotation.y = f.baseRotY;
+          });
+        }
+      });
+
+      resetCabinPassengersToInitial();
+
+      gameState.s = TRAM_STOPS_DATA[0].s;
+      gameState.speed = 0;
+      gameState.accel = 0;
+      gameState.doorOpen = false;
+      gameState.doorAnim = 0;
+      gameState.boardingActive = false;
+      gameState.stopBoardTarget = 0;
+      gameState.stopBoardDone = 0;
+      gameState.stopAlightTarget = 0;
+      gameState.stopAlightDone = 0;
+      gameState.nextStopIdx = 1;
+      gameState.score = 0;
+      gameState.satisfaction = 100;
+      gameState.stopsCompleted = 1;
+      gameState.finished = false;
+      gameState.lastRailJointIndex = Math.floor(gameState.s / 11);
+
+      setControllerNotch(0);
+      updateDoorUI();
+      randomizeWeatherAtmosphere();
+      document.getElementById('boarding-panel').classList.add('hidden');
+      document.getElementById('summary-modal').classList.add('hidden');
+      updateTramTransformOnSpline(0);
+      triggerDingDingBell();
+      showToast('🚋 #120 電車由上環（西港城）總站發車，前往銅鑼灣！');
+    }
+
+    // 綁定滑鼠拖曳微調視角
+    function setupCameraMouseDrag(domEl) {
+      domEl.addEventListener('pointerdown', (e) => {
+        lookOffset.dragging = true;
+        lookOffset.lastX = e.clientX;
+        lookOffset.lastY = e.clientY;
+      });
+      window.addEventListener('pointermove', (e) => {
+        if (!lookOffset.dragging) return;
+        const dx = e.clientX - lookOffset.lastX;
+        const dy = e.clientY - lookOffset.lastY;
+        lookOffset.lastX = e.clientX;
+        lookOffset.lastY = e.clientY;
+        lookOffset.yaw = THREE.MathUtils.clamp(lookOffset.yaw - dx * 0.004, -0.85, 0.85);
+        lookOffset.pitch = THREE.MathUtils.clamp(lookOffset.pitch - dy * 0.003, -0.35, 0.35);
+      });
+      window.addEventListener('pointerup', () => {
+        lookOffset.dragging = false;
+      });
+    }
+
+    function setupUIAndControls() {
+      // 啟動視窗單一發車按鈕
+      document.getElementById('btn-start-direct').addEventListener('click', () => {
+        soundEngine.init();
+        document.getElementById('splash-modal').classList.add('hidden');
+        gameState.running = true;
+        gameState.s = TRAM_STOPS_DATA[0].s;
+        triggerDingDingBell();
+        showToast('🚋 歡迎駕駛 #120 叮叮車！推上 P1~P4 檔即可由西港城發車');
+      });
+
+      document.getElementById('btn-help').addEventListener('click', () => {
+        document.getElementById('splash-modal').classList.remove('hidden');
+      });
+
+      // 點擊左上小地圖切換「全線總覽」與「周邊雷達」
+      document.getElementById('minimap-panel').addEventListener('click', () => {
+        minimapMode = minimapMode === 'overview' ? 'radar' : 'overview';
+        const modeBadge = document.getElementById('minimap-mode-badge');
+        modeBadge.textContent = minimapMode === 'overview' ? '全線總覽' : '周邊雷達';
+        renderRouteMinimap();
+      });
+
+      document.getElementById('btn-restart').addEventListener('click', resetGameToWesternMarket);
+      document.getElementById('btn-continue-free').addEventListener('click', () => {
+        document.getElementById('summary-modal').classList.add('hidden');
+      });
+
+      // 右側叮叮鈴與車門鈕
+      document.getElementById('btn-bell').addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        triggerDingDingBell();
+      });
+
+      document.getElementById('btn-door').addEventListener('click', () => {
+        soundEngine.init();
+        toggleTramDoors();
+      });
+
+      // 頂部視角與音效按鈕
+      document.getElementById('btn-camera').addEventListener('click', cycleCameraView);
+
+      document.getElementById('btn-audio').addEventListener('click', () => {
+        soundEngine.init();
+        const muted = soundEngine.toggleMute();
+        document.getElementById('audio-icon').textContent = muted ? '🔇' : '🔊';
+        showToast(muted ? '🔇 音效已靜音' : '🔊 電車合成音效已開啟');
+      });
+
+      // 左側直立式控制器推桿：支援點擊與上下觸控滑動拖曳
+      const trackEl = document.getElementById('controller-track');
+      let trackDragging = false;
+
+      const updateNotchFromPointer = (clientY) => {
+        const rect = trackEl.getBoundingClientRect();
+        const ratio = THREE.MathUtils.clamp((clientY - rect.top) / rect.height, 0, 0.999);
+        const notches = [4, 3, 2, 1, 0, -1, -2, -3, -4, -5];
+        const idx = Math.floor(ratio * notches.length);
+        if (notches[idx] !== gameState.notch) {
+          setControllerNotch(notches[idx]);
+        }
+      };
+
+      trackEl.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        soundEngine.init();
+        trackDragging = true;
+        trackEl.setPointerCapture(e.pointerId);
+        updateNotchFromPointer(e.clientY);
+      });
+
+      trackEl.addEventListener('pointermove', (e) => {
+        if (!trackDragging) return;
+        e.preventDefault();
+        updateNotchFromPointer(e.clientY);
+      });
+
+      trackEl.addEventListener('pointerup', () => {
+        trackDragging = false;
+      });
+      trackEl.addEventListener('pointercancel', () => {
+        trackDragging = false;
+      });
+
+      // 電腦端鍵盤控制
+      window.addEventListener('keydown', (e) => {
+        if (['ArrowUp', 'ArrowDown', 'Space', ' '].includes(e.key)) {
+          e.preventDefault();
+        }
+        soundEngine.init();
+
+        const key = e.key.toLowerCase();
+        if (key === 'w' || e.key === 'ArrowUp') {
+          setControllerNotch(gameState.notch + 1);
+        } else if (key === 's' || e.key === 'ArrowDown') {
+          setControllerNotch(gameState.notch - 1);
+        } else if (key === 'x') {
+          setControllerNotch(0);
+        } else if (key === 'e') {
+          setControllerNotch(-5);
+        } else if (e.code === 'Space') {
+          if (!e.repeat) triggerDingDingBell();
+        } else if (key === 'd') {
+          if (!e.repeat) toggleTramDoors();
+        } else if (key === 'c') {
+          if (!e.repeat) cycleCameraView();
+        }
+      });
+    }
+
+    function onWindowResize() {
+      if (!camera || !renderer) return;
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    }
+
+    // 主渲染迴圈
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(0.05, clock.getDelta());
+
+      if (gameState.running) {
+        updateTramPhysics(dt);
+      }
+      updateTrafficAndPedestrians(dt);
+      updateHUD();
+
+      renderer.render(scene, camera);
+    }
+
+    window.onload = function () {
+      initThreeScene();
+      setupUIAndControls();
+      // 背景自動靜默載入 OSM Overpass 圖資，無需任何手動按鈕
+      silentSyncOpenStreetMapGIS();
+      animate();
+    };
+  </script>
+</body>
+</html>
