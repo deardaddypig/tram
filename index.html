@@ -763,61 +763,45 @@
     // ============================================================================
     // 3. 動態 Canvas 材質生成器 (大廈玻璃窗格、唐樓外牆、香港繁體霓虹燈招牌、目的地牌)
     // ============================================================================
-    function createBuildingFacadeTexture(style = 'commercial') {
-      const canvas = document.createElement('canvas');
-      canvas.width = 256;
-      canvas.height = 512;
-      const ctx = canvas.getContext('2d');
-
+    function createBuildingFacadeTexture(style = 'commercial', variant) {
+      const S = 512, cv = document.createElement('canvas'); cv.width = cv.height = S;
+      const g = cv.getContext('2d'), rnd = Math.random;
+      const v = variant || 0;
       if (style === 'commercial') {
-        ctx.fillStyle = '#142230';
-        ctx.fillRect(0, 0, 256, 512);
-        const cols = 8;
-        const rows = 24;
-        const padX = 5;
-        const padY = 5;
-        const w = (256 - padX * (cols + 1)) / cols;
-        const h = (512 - padY * (rows + 1)) / rows;
-
-        for (let r = 0; r < rows; r++) {
-          for (let c = 0; c < cols; c++) {
-            const lit = Math.random();
-            if (lit > 0.42) {
-              ctx.fillStyle = lit > 0.82 ? '#fef08a' : (lit > 0.6 ? '#bae6fd' : '#fcd34d');
-            } else {
-              ctx.fillStyle = '#1e3346';
-            }
-            ctx.fillRect(padX + c * (w + padX), padY + r * (h + padY), w, h);
-          }
+        const wall = ['#1b2b3b', '#232a33', '#1a3347'][v % 3], base = ['#2c4a63', '#3b4f5e', '#2f6f8a'][v % 3];
+        g.fillStyle = wall; g.fillRect(0, 0, S, S);
+        const cols = 4, rows = 4, cw = S / cols, rh = S / rows;
+        for (let r = 0; r < rows; r++) for (let k = 0; k < cols; k++) {
+          const x = k * cw, y = r * rh, lit = rnd() > 0.5, gr = g.createLinearGradient(x, y, x, y + rh);
+          if (lit) { gr.addColorStop(0, '#ffe9a8'); gr.addColorStop(1, '#f2b45a'); } else { gr.addColorStop(0, base); gr.addColorStop(1, '#0e1822'); }
+          g.fillStyle = gr; g.fillRect(x + 3, y + 12, cw - 6, rh - 32);
+          if (!lit) { g.fillStyle = 'rgba(190,225,255,0.14)'; g.beginPath(); g.moveTo(x + 3, y + rh - 20); g.lineTo(x + cw * 0.55, y + 12); g.lineTo(x + cw * 0.78, y + 12); g.lineTo(x + cw * 0.25, y + rh - 20); g.fill(); }
+          g.fillStyle = '#8c98a5'; g.fillRect(x, y + rh - 20, cw, 20);
+          g.fillStyle = 'rgba(0,0,0,0.4)'; g.fillRect(x + cw / 2 - 1.5, y + 12, 3, rh - 32);
+          if (rnd() > 0.82) { g.fillStyle = '#cfd6dd'; g.fillRect(x + 10, y + rh - 17, 26, 12); }
         }
       } else {
-        // 香港舊式唐樓外牆與密集窗格/冷氣機細節
-        ctx.fillStyle = '#575046';
-        ctx.fillRect(0, 0, 256, 512);
-        const cols = 4;
-        const rows = 12;
+        g.fillStyle = ['#d8c9a8', '#b9c6a3', '#c9a58a', '#a9b8c4'][v % 4]; g.fillRect(0, 0, S, S);
+        for (let i = 0; i < 40; i++) { g.fillStyle = `rgba(60,50,40,${0.03 + rnd() * 0.07})`; g.fillRect(rnd() * S, rnd() * S, 20 + rnd() * 60, 30 + rnd() * 90); }
+        const cols = 4, rows = 3, cw = S / cols, rh = S / rows;
         for (let r = 0; r < rows; r++) {
-          // 樓層橫線
-          ctx.fillStyle = '#3f3931';
-          ctx.fillRect(0, r * (512 / rows), 256, 4);
-          for (let c = 0; c < cols; c++) {
-            const x = 14 + c * 60;
-            const y = 10 + r * (512 / rows);
-            const lit = Math.random();
-            ctx.fillStyle = lit > 0.38 ? (lit > 0.75 ? '#fde68a' : '#fb923c') : '#26231f';
-            ctx.fillRect(x, y, 42, 24);
-            // 模擬窗台小冷氣機方塊
-            if (Math.random() > 0.35) {
-              ctx.fillStyle = '#cbd5e1';
-              ctx.fillRect(x + 26, y + 14, 15, 11);
-            }
+          g.fillStyle = '#4a4339'; g.fillRect(0, r * rh, S, 7);
+          for (let k = 0; k < cols; k++) {
+            const x = k * cw + 22, y = r * rh + 34, w = cw - 44, h = rh - 74, lit = rnd() > 0.45;
+            g.fillStyle = '#f4f1e8'; g.fillRect(x - 5, y - 5, w + 10, h + 10);
+            g.fillStyle = lit ? '#ffc86b' : '#26323b'; g.fillRect(x, y, w, h);
+            g.fillStyle = '#e8e2d2'; g.fillRect(x + w / 2 - 1.5, y, 3, h);
+            if (rnd() > 0.5) { g.fillStyle = '#4d7c4f'; g.fillRect(x - 5, y - 5, 12, h + 10); g.fillRect(x + w - 7, y - 5, 12, h + 10); }
+            g.fillStyle = '#3d3a35'; g.fillRect(x - 8, y + h + 5, w + 16, 8);
+            if (rnd() > 0.45) { g.fillStyle = '#d8dee4'; g.fillRect(x + w - 38, y + h - 24, 40, 26); g.fillStyle = '#8b949e'; g.fillRect(x + w - 34, y + h - 18, 32, 4); }
+            if (rnd() > 0.78) { g.fillStyle = '#6b5a45'; g.fillRect(x - 12, y - 24, w + 24, 3); g.fillStyle = ['#f87171', '#60a5fa', '#fde68a'][Math.floor(rnd() * 3)]; g.fillRect(x + 6, y - 22, 20, 28); }
           }
         }
       }
-
-      const tex = new THREE.CanvasTexture(canvas);
-      tex.wrapS = THREE.RepeatWrapping;
-      tex.wrapT = THREE.RepeatWrapping;
+      const tex = new THREE.CanvasTexture(cv);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.anisotropy = 4;
+      if (variant === undefined) tex.repeat.set(3, 9);
       return tex;
     }
 
@@ -1442,6 +1426,7 @@
     let ambientLight, hemiLight, sunLight;
     let tramHeadLightSpot, tramHeadLightGlowMat, tramInteriorLight;
     let streetLampMat, neonMaterials = [], commercialMat, tongLauMat;
+    const facadeMats = [];
     const WEATHER_MODES = ['day', 'dusk', 'night'];
     let currentWeatherMode = 'day'; // 每次載入與重新發車時自動隨機決定
 
@@ -1762,52 +1747,92 @@
         return geo;
       };
 
-      // 柏油主車道 (涵蓋東行軌、西行軌及左右汽車道)
-      const asphaltMat = new THREE.MeshStandardMaterial({ color: 0x26292e, roughness: 0.88 });
+      // ---- 擬真路面材質 ----
+      const mkTex = (w, h, draw, rx, ry) => {
+        const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+        draw(cv.getContext('2d'), w, h);
+        const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); t.anisotropy = 8; return t;
+      };
+      const asphaltTex = mkTex(512, 512, (g, w, h) => {
+        g.fillStyle = '#2b2e33'; g.fillRect(0, 0, w, h);
+        for (let i = 0; i < 14000; i++) { const v = 28 + Math.random() * 46 | 0; g.fillStyle = `rgb(${v},${v + 2},${v + 5})`; g.fillRect(Math.random() * w, Math.random() * h, 1 + Math.random() * 2, 1 + Math.random() * 2); }
+        for (let i = 0; i < 7; i++) { g.strokeStyle = 'rgba(12,12,15,0.55)'; g.lineWidth = 1 + Math.random(); g.beginPath(); let x = Math.random() * w, y = Math.random() * h; g.moveTo(x, y); for (let k = 0; k < 5; k++) { x += (Math.random() - 0.5) * 80; y += Math.random() * 60; g.lineTo(x, y); } g.stroke(); }
+        for (let i = 0; i < 6; i++) { g.fillStyle = 'rgba(10,10,12,0.12)'; g.fillRect(Math.random() * w, 0, 30 + Math.random() * 40, h); }
+      }, 8, 2.5);
+      const asphaltMat = new THREE.MeshStandardMaterial({ map: asphaltTex, roughness: 0.9, metalness: 0.02 });
       worldGroup.add(new THREE.Mesh(buildRibbon(-9.5, 13.0, 0.0), asphaltMat));
 
-      // 左右兩側港式磚紅色/灰色行人路
-      const pavementMat = new THREE.MeshLambertMaterial({ color: 0x6b5b57 });
-      worldGroup.add(new THREE.Mesh(buildRibbon(-15.5, -9.5, 0.14), pavementMat));
-      worldGroup.add(new THREE.Mesh(buildRibbon(13.0, 19.0, 0.14), pavementMat));
+      // 港式紅灰磚行人路 + 路緣石
+      const brickTex = mkTex(256, 256, (g, w, h) => {
+        g.fillStyle = '#6e615c'; g.fillRect(0, 0, w, h);
+        for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) { const k = Math.random(); g.fillStyle = k > 0.55 ? `rgb(${150 + k * 30 | 0},${78 + k * 20 | 0},${68})` : `rgb(${120 + k * 50 | 0},${112 + k * 45 | 0},${108 + k * 40 | 0})`; g.fillRect(c * 32 + 1.5, r * 32 + 1.5, 29, 29); }
+      }, 10, 16);
+      const pavementMat = new THREE.MeshStandardMaterial({ map: brickTex, roughness: 0.92 });
+      worldGroup.add(new THREE.Mesh(buildRibbon(-15.5, -9.62, 0.14), pavementMat));
+      worldGroup.add(new THREE.Mesh(buildRibbon(13.12, 19.0, 0.14), pavementMat));
+      const curbMat = new THREE.MeshLambertMaterial({ color: 0xb9bbbd });
+      worldGroup.add(new THREE.Mesh(mergeSimpleGeometries([buildRibbon(-9.62, -9.5, 0.145), buildRibbon(13.0, 13.12, 0.145)]), curbMat));
 
-      // 中央分隔雙白線
+      // 路面標線：雙白線、虛線車道線、黃色路邊線
       const whiteLineMat = new THREE.MeshBasicMaterial({ color: 0xe2e8f0 });
-      worldGroup.add(new THREE.Mesh(buildRibbon(1.68, 1.82, 0.018), whiteLineMat));
-      worldGroup.add(new THREE.Mesh(buildRibbon(1.92, 2.06, 0.018), whiteLineMat));
-
-      // 東行線雙鋼軌 (玩家行駛軌道: 中心 0) 與對向西行線雙鋼軌 (中心 +3.6m)
-      const railMat = new THREE.MeshStandardMaterial({ color: 0xbac4cf, metalness: 0.85, roughness: 0.25 });
-      const halfG = TRAM_GAUGE / 2;
-      const railOffsets = [-halfG, halfG, 3.6 - halfG, 3.6 + halfG];
-      const railGeos = railOffsets.map((off) => buildRibbon(off - 0.045, off + 0.045, 0.032));
-      worldGroup.add(new THREE.Mesh(mergeSimpleGeometries(railGeos), railMat));
-
-      // 軌枕細節 (InstancedMesh)
-      const sleeperCount = Math.floor(totalTrackLength / 1.4);
-      const sleeperGeo = new THREE.BoxGeometry(1.55, 0.02, 0.22);
-      const sleeperMat = new THREE.MeshLambertMaterial({ color: 0x373432 });
-      const sleeperInst = new THREE.InstancedMesh(sleeperGeo, sleeperMat, sleeperCount * 2);
-      const dummy = new THREE.Object3D();
-      let idx = 0;
-      for (let i = 0; i < sleeperCount; i++) {
-        const s = i * 1.4 + 0.5;
-        const { point, tangent, right } = getTrackSampleAtDistance(s);
-        const yaw = Math.atan2(tangent.x, tangent.z);
-
-        // 東行軌枕
-        dummy.position.set(point.x, 0.01, point.z);
-        dummy.rotation.set(0, yaw, 0);
-        dummy.updateMatrix();
-        sleeperInst.setMatrixAt(idx++, dummy.matrix);
-
-        // 西行軌枕
-        const pW = point.clone().addScaledVector(right, 3.6);
-        dummy.position.set(pW.x, 0.01, pW.z);
-        dummy.updateMatrix();
-        sleeperInst.setMatrixAt(idx++, dummy.matrix);
+      worldGroup.add(new THREE.Mesh(buildRibbon(1.68, 1.76, 0.018), whiteLineMat));
+      worldGroup.add(new THREE.Mesh(buildRibbon(1.96, 2.04, 0.018), whiteLineMat));
+      const yellowMat = new THREE.MeshBasicMaterial({ color: 0xe6c200 });
+      worldGroup.add(new THREE.Mesh(mergeSimpleGeometries([buildRibbon(-9.38, -9.28, 0.018), buildRibbon(12.82, 12.92, 0.018)]), yellowMat));
+      const dashN = Math.floor(totalTrackLength / 6);
+      const dashInst = new THREE.InstancedMesh(new THREE.BoxGeometry(0.14, 0.012, 2.4), whiteLineMat, dashN * 2);
+      const dm = new THREE.Object3D(); let di = 0;
+      for (let i = 0; i < dashN; i++) {
+        const { point, tangent, right } = getTrackSampleAtDistance(i * 6 + 3); const yw = Math.atan2(tangent.x, tangent.z);
+        [-6.9, 9.9].forEach((lat) => { const q = point.clone().addScaledVector(right, lat); dm.position.set(q.x, 0.02, q.z); dm.rotation.set(0, yw, 0); dm.updateMatrix(); dashInst.setMatrixAt(di++, dm.matrix); });
       }
-      worldGroup.add(sleeperInst);
+      worldGroup.add(dashInst);
+
+      // 花崗石磚軌床 (電車軌嵌入路面，兩線各一條)
+      const settTex = mkTex(256, 256, (g, w, h) => {
+        g.fillStyle = '#3d4044'; g.fillRect(0, 0, w, h);
+        for (let r = 0; r < 16; r++) { const off = (r % 2) * 8; for (let c = -1; c < 17; c++) { const v = 88 + Math.random() * 55 | 0; g.fillStyle = `rgb(${v},${v},${v + 5})`; g.fillRect(c * 16 - off + 1, r * 16 + 1, 14, 14); } }
+      }, 1.6, 6.25);
+      const settMat = new THREE.MeshStandardMaterial({ map: settTex, roughness: 0.85 });
+      worldGroup.add(new THREE.Mesh(mergeSimpleGeometries([buildRibbon(-1.3, 1.3, 0.012), buildRibbon(2.3, 4.9, 0.012)]), settMat));
+
+      // 凹槽式電車鋼軌：軌頭(拋光亮面) + 軌腰(鏽色) + 內側輪緣凹槽(黑)
+      const headMat = new THREE.MeshStandardMaterial({ color: 0xd6dce3, metalness: 0.95, roughness: 0.16 });
+      const webMat = new THREE.MeshStandardMaterial({ color: 0x4a3a32, metalness: 0.5, roughness: 0.75 });
+      const grooveMat = new THREE.MeshBasicMaterial({ color: 0x050505 });
+      const halfG = TRAM_GAUGE / 2;
+      const heads = [], webs = [], grooves = [], jointPos = [];
+      [0, 3.6].forEach((cx) => [-1, 1].forEach((sd) => {
+        const off = cx + sd * halfG;
+        heads.push(buildRibbon(off - 0.04, off + 0.04, 0.05));
+        webs.push(buildRibbon(off - 0.085, off + 0.085, 0.034));
+        const gc = off - sd * 0.062; grooves.push(buildRibbon(gc - 0.016, gc + 0.016, 0.043));
+        jointPos.push(off);
+      }));
+      worldGroup.add(new THREE.Mesh(mergeSimpleGeometries(heads), headMat));
+      worldGroup.add(new THREE.Mesh(mergeSimpleGeometries(webs), webMat));
+      worldGroup.add(new THREE.Mesh(mergeSimpleGeometries(grooves), grooveMat));
+
+      // 鋼軌接駁夾板與螺栓 (每 12 米)
+      const jN = Math.floor(totalTrackLength / 12);
+      const plate = new THREE.InstancedMesh(new THREE.BoxGeometry(0.2, 0.022, 0.62), new THREE.MeshStandardMaterial({ color: 0x6d7379, metalness: 0.8, roughness: 0.4 }), jN * jointPos.length);
+      let pi2 = 0;
+      for (let i = 0; i < jN; i++) {
+        const { point, tangent, right } = getTrackSampleAtDistance(i * 12 + 6); const yw = Math.atan2(tangent.x, tangent.z);
+        jointPos.forEach((off) => { const q = point.clone().addScaledVector(right, off); dm.position.set(q.x, 0.058, q.z); dm.rotation.set(0, yw, 0); dm.updateMatrix(); plate.setMatrixAt(pi2++, dm.matrix); });
+      }
+      worldGroup.add(plate);
+
+      // 路面井蓋與街渠蓋
+      let sd2 = 777; const rr = () => { sd2 = (sd2 * 16807) % 2147483647; return (sd2 - 1) / 2147483646; };
+      const mhN = Math.floor(totalTrackLength / 55);
+      const mh = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.42, 0.42, 0.02, 14), new THREE.MeshStandardMaterial({ color: 0x4a4d50, metalness: 0.7, roughness: 0.5 }), mhN);
+      const lats = [-7.6, -4.6, 6.4, 9.6, 11.6, -2.4, 5.2];
+      for (let i = 0; i < mhN; i++) {
+        const { point, right } = getTrackSampleAtDistance(20 + i * 55 + rr() * 30); const q = point.clone().addScaledVector(right, lats[Math.floor(rr() * lats.length)]);
+        dm.position.set(q.x, 0.02, q.z); dm.rotation.set(0, 0, 0); dm.updateMatrix(); mh.setMatrixAt(i, dm.matrix);
+      }
+      worldGroup.add(mh);
     }
 
     // 建構架空電纜與墨綠色電線桿/街燈
@@ -2082,306 +2107,633 @@
     }
 
     // 使用 InstancedMesh 高效渲染沿街數百棟商廈、騎樓唐樓與港式繁體字霓虹燈招牌
-    function buildCityBuildingsAndNeon(osmBuildings) {
-      const commercialSpecs = [];
-      const tongLauSpecs = [];
-      const colonnadeColumns = [];
-      const neonSignsData = [];
+    // ============================================================================
+    // 沿線分區建築：上環 / 中環 / 金鐘 / 灣仔 / 銅鑼灣 各有真實特色
+    // ============================================================================
+    const TILE = { commercial: [12.8, 14.4], tonglau: [12, 10.5], glass2: [12, 32], stone: [16, 16], oldslab: [12, 12], mall: [16, 16], resi: [12, 12], redbrick: [12, 12], lippo: [12, 16] };
+    const _fm = {};
+    function createFacadeTex2(style, v) {
+      const S = 512, cv = document.createElement('canvas'); cv.width = cv.height = S;
+      const g = cv.getContext('2d'), R = Math.random;
+      if (style === 'glass2') {
+        const P = [['#16384f', '#3b8fbd', '#0b1c28'], ['#143d2f', '#48a57b', '#09201a'], ['#4a3722', '#c29a5c', '#22180c'], ['#38434f', '#b5c4d2', '#161d25']][v % 4];
+        g.fillStyle = P[2]; g.fillRect(0, 0, S, S);
+        const n = 8, cs = S / n;
+        for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
+          const x = c * cs, y = r * cs, lit = R() > 0.78, gr = g.createLinearGradient(x, y, x + cs, y + cs);
+          if (lit) { gr.addColorStop(0, '#ffe9b0'); gr.addColorStop(1, '#e8a84a'); } else { gr.addColorStop(0, P[1]); gr.addColorStop(0.55, P[0]); gr.addColorStop(1, P[2]); }
+          g.fillStyle = gr; g.fillRect(x + 2, y + 3, cs - 4, cs - 12);
+          g.fillStyle = 'rgba(255,255,255,0.07)'; g.fillRect(x + 2, y + 3, cs / 3, cs - 12);
+          g.fillStyle = 'rgba(20,25,30,0.9)'; g.fillRect(x, y + cs - 9, cs, 9);
+        }
+        g.fillStyle = 'rgba(0,0,0,0.5)'; for (let c = 0; c < n; c++) g.fillRect(c * cs - 1.5, 0, 3, S);
+      } else if (style === 'stone') {
+        g.fillStyle = ['#a69882', '#7d746c', '#d6cfc0'][v % 3]; g.fillRect(0, 0, S, S);
+        for (let i = 0; i < 60; i++) { g.fillStyle = `rgba(0,0,0,${R() * 0.06})`; g.fillRect(R() * S, R() * S, 30 + R() * 60, 4 + R() * 10); }
+        for (let r = 0; r < 4; r++) {
+          const y = r * 128; g.fillStyle = v % 3 === 2 ? '#f2eee2' : '#2a333b'; g.fillRect(0, y + 26, S, 70);
+          for (let c = 0; c < 16; c++) { const lit = R() > 0.55; g.fillStyle = lit ? '#ffd98a' : '#324452'; g.fillRect(c * 32 + 3, y + 30, 26, 62); g.fillStyle = v % 3 === 2 ? '#bfb7a4' : '#1b2127'; g.fillRect(c * 32, y + 26, 3, 70); }
+          g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(0, y + 100, S, 5);
+        }
+      } else if (style === 'oldslab') {
+        g.fillStyle = ['#cfcabd', '#bfc5c9', '#d5c9b0'][v % 3]; g.fillRect(0, 0, S, S);
+        for (let i = 0; i < 34; i++) { g.fillStyle = `rgba(70,55,40,${0.04 + R() * 0.1})`; g.fillRect(R() * S, R() * S * 0.6, 8 + R() * 16, 80 + R() * 220); }
+        for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) {
+          const x = c * 128 + 18, y = r * 128 + 22, lit = R() > 0.5;
+          g.fillStyle = '#3a3a3a'; g.fillRect(x - 3, y - 3, 90, 68); g.fillStyle = lit ? '#ffcf7a' : '#27333c'; g.fillRect(x, y, 84, 62);
+          g.fillStyle = '#555'; for (let k = 1; k < 4; k++) g.fillRect(x + k * 21, y, 2, 62);
+          g.fillStyle = '#e1e5e8'; g.fillRect(x + 56, y + 40, 44, 28); g.fillStyle = '#7b848c'; g.fillRect(x + 60, y + 48, 36, 4);
+          g.fillStyle = '#8f8a80'; g.fillRect(x - 12, y + 72, 112, 6);
+        }
+      } else if (style === 'mall') {
+        g.fillStyle = '#13151b'; g.fillRect(0, 0, S, S);
+        const cols = [['#ff2e93', '#ffd400'], ['#00d1ff', '#7b2cff'], ['#ff7a00', '#ff2e5e'], ['#00e08a', '#00a3ff']];
+        for (let i = 0; i < 4; i++) { const [a, b] = cols[(i + v) % 4], gr = g.createLinearGradient(i * 128, 0, i * 128 + 128, 300); gr.addColorStop(0, a); gr.addColorStop(1, b); g.fillStyle = gr; g.fillRect(i * 128 + 5, 10, 118, 290); g.fillStyle = 'rgba(255,255,255,0.85)'; for (let k = 0; k < 5; k++) g.fillRect(i * 128 + 16, 40 + k * 46, 40 + R() * 56, 10); }
+        const sg = g.createLinearGradient(0, 316, 0, S); sg.addColorStop(0, '#fff2c4'); sg.addColorStop(1, '#ffc766'); g.fillStyle = sg; g.fillRect(0, 316, S, 190);
+        for (let i = 0; i < 40; i++) { g.fillStyle = ['#e11d48', '#2563eb', '#16a34a', '#f59e0b'][i % 4]; g.fillRect(R() * S, 330 + R() * 150, 18, 22); }
+        g.fillStyle = '#20232b'; for (let c = 0; c <= 8; c++) g.fillRect(c * 64 - 3, 306, 6, 206);
+      } else if (style === 'resi') {
+        g.fillStyle = ['#ebe7dc', '#e5ddc8'][v % 2]; g.fillRect(0, 0, S, S);
+        for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) {
+          const x = c * 128 + 14, y = r * 128 + 16, lit = R() > 0.5;
+          g.fillStyle = '#9bb7cc'; g.fillRect(x, y + 40, 100, 62); g.fillStyle = '#f7f7f4'; g.fillRect(x - 4, y + 36, 108, 6); g.fillRect(x - 4, y + 98, 108, 6);
+          g.fillStyle = lit ? '#ffd388' : '#2b3a46'; g.fillRect(x + 8, y + 2, 84, 34); g.fillStyle = '#d0d4d8'; g.fillRect(x + 66, y + 24, 30, 16);
+        }
+      } else if (style === 'redbrick') {
+        g.fillStyle = '#8f3b2e'; g.fillRect(0, 0, S, S); g.fillStyle = 'rgba(40,10,5,0.5)';
+        for (let y = 0; y < S; y += 16) { g.fillRect(0, y, S, 2); for (let x = (y / 16 % 2) * 16; x < S; x += 32) g.fillRect(x, y, 2, 16); }
+        for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) {
+          const x = c * 128 + 26, y = r * 128 + 22;
+          g.fillStyle = '#f1e8d6'; g.beginPath(); g.moveTo(x - 4, y + 90); g.lineTo(x - 4, y + 26); g.arc(x + 38, y + 26, 42, Math.PI, 0); g.lineTo(x + 80, y + 90); g.fill();
+          g.fillStyle = R() > 0.5 ? '#ffcf7a' : '#2a343c'; g.beginPath(); g.moveTo(x, y + 86); g.lineTo(x, y + 28); g.arc(x + 38, y + 28, 38, Math.PI, 0); g.lineTo(x + 76, y + 86); g.fill();
+          g.fillStyle = '#4d7c4f'; g.fillRect(x - 10, y + 24, 9, 62); g.fillRect(x + 77, y + 24, 9, 62);
+        }
+      } else if (style === 'lippo') {
+        g.fillStyle = '#5f6972'; g.fillRect(0, 0, S, S);
+        for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+          const x = c * 64 + (r % 2) * 32, y = r * 64 + 32, lit = R() > 0.7, gr = g.createRadialGradient(x - 6, y - 6, 2, x, y, 26);
+          gr.addColorStop(0, lit ? '#fff0c0' : '#c9d6e2'); gr.addColorStop(1, lit ? '#f0a840' : '#2c3e50');
+          g.fillStyle = gr; g.beginPath(); g.arc(x, y, 25, 0, 7); g.fill(); g.strokeStyle = '#9aa5ae'; g.lineWidth = 4; g.stroke();
+        }
+      }
+      const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t;
+    }
+    function facadeMat(style, v, rx, ry) {
+      const key = style + v + (rx || '');
+      if (_fm[key]) return _fm[key];
+      const tong = ['tonglau', 'oldslab', 'redbrick', 'resi'].includes(style);
+      const m = (tong ? tongLauMat : commercialMat).clone();
+      const tex = (style === 'commercial' || style === 'tonglau') ? createBuildingFacadeTexture(style, v) : createFacadeTex2(style, v);
+      if (rx) tex.repeat.set(rx, ry);
+      m.map = m.emissiveMap = tex;
+      m.userData = { base: tong ? 'tong' : 'comm', k: style === 'mall' ? 2.4 : 1, min: style === 'mall' ? 0.4 : 0 };
+      if (style === 'mall') m.emissive.setHex(0xffffff);
+      m.roughness = (style === 'glass2' || style === 'lippo') ? 0.2 : 0.8; m.metalness = (style === 'glass2' || style === 'lippo') ? 0.6 : 0.1;
+      m.emissiveIntensity = Math.max(((tong ? tongLauMat : commercialMat).emissiveIntensity) * m.userData.k, m.userData.min);
+      facadeMats.push(m); _fm[key] = m; return m;
+    }
+    function scaledBox(xs, h, zs, tw, th, off = 0) {
+      const g = new THREE.BoxGeometry(xs, h, zs), uv = g.attributes.uv, nor = g.attributes.normal;
+      for (let k = 0; k < uv.count; k++) {
+        if (Math.abs(nor.getY(k)) > 0.5) { uv.setXY(k, 0.03, 0.03); continue; }
+        const fw = Math.abs(nor.getX(k)) > 0.5 ? zs : xs;
+        uv.setXY(k, uv.getX(k) * fw / tw + off, uv.getY(k) * h / th);
+      }
+      return g;
+    }
+    function ledTex(a, b, txt) {
+      const cv = document.createElement('canvas'); cv.width = 512; cv.height = 128; const g = cv.getContext('2d');
+      const gr = g.createLinearGradient(0, 0, 512, 128); gr.addColorStop(0, a); gr.addColorStop(1, b); g.fillStyle = gr; g.fillRect(0, 0, 512, 128);
+      g.fillStyle = 'rgba(255,255,255,0.9)'; g.font = 'bold 64px "Microsoft JhengHei","PingFang TC",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, 256, 66);
+      return new THREE.CanvasTexture(cv);
+    }
+    function clockTex() {
+      const cv = document.createElement('canvas'); cv.width = cv.height = 128; const g = cv.getContext('2d');
+      g.fillStyle = '#f5f1e6'; g.beginPath(); g.arc(64, 64, 62, 0, 7); g.fill(); g.strokeStyle = '#222'; g.lineWidth = 6; g.stroke();
+      g.lineWidth = 3; for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; g.beginPath(); g.moveTo(64 + Math.sin(a) * 50, 64 - Math.cos(a) * 50); g.lineTo(64 + Math.sin(a) * 58, 64 - Math.cos(a) * 58); g.stroke(); }
+      g.lineWidth = 6; g.beginPath(); g.moveTo(64, 64); g.lineTo(64, 28); g.stroke(); g.lineWidth = 4; g.beginPath(); g.moveTo(64, 64); g.lineTo(92, 76); g.stroke();
+      return new THREE.CanvasTexture(cv);
+    }
+    function scaffoldTex() {
+      const cv = document.createElement('canvas'); cv.width = cv.height = 128; const g = cv.getContext('2d');
+      g.strokeStyle = '#b8924a'; g.lineWidth = 5; for (let i = 0; i <= 4; i++) { g.beginPath(); g.moveTo(i * 32, 0); g.lineTo(i * 32, 128); g.stroke(); g.beginPath(); g.moveTo(0, i * 32); g.lineTo(128, i * 32); g.stroke(); }
+      g.fillStyle = 'rgba(40,110,60,0.75)'; g.fillRect(0, 64, 128, 64);
+      const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
+    }
 
-      // 若有從 OSM Overpass 抓取到真實建築節點，轉換並置入
+    function buildDistrictLandmarks(reserved) {
+      const St = TRAM_STOPS_DATA;
+      const pm = (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.6, metalness: 0.2 });
+      const place = (s, lat, half, build) => {
+        const ss = Math.max(20, Math.min(totalTrackLength - 20, s));
+        const { point, tangent, right } = getTrackSampleAtDistance(ss);
+        const grp = new THREE.Group(); grp.position.set(point.x + right.x * lat, 0, point.z + right.z * lat); grp.rotation.y = Math.atan2(tangent.x, tangent.z);
+        const fx = lat > 0 ? 1 : -1; build(grp, fx); worldGroup.add(grp);
+        if (half) reserved.push({ side: fx, s0: ss - half, s1: ss + half });
+      };
+      const tb = (grp, xs, h, zs, style, v, x, y, z) => { const [tw, th] = TILE[style]; const m = new THREE.Mesh(scaledBox(xs, h, zs, tw, th), facadeMat(style, v)); m.position.set(x, y + h / 2, z); grp.add(m); return m; };
+      const pb = (grp, w, h, d, mat, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y + h / 2, z); grp.add(m); return m; };
+      const cyl = (grp, r1, r2, h, mat, x, y, z, seg = 16) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r1, r2, h, seg), mat); m.position.set(x, y + h / 2, z); grp.add(m); return m; };
+      const plane = (grp, w, h, tex, fx, x, y, z) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex })); m.position.set(x, y, z); m.rotation.y = fx > 0 ? Math.PI / 2 : -Math.PI / 2; grp.add(m); neonMaterials.push(m.material); };
+      const steel = pm(0x9aa4ae), dark = pm(0x2a2f36), copper = pm(0x4f8f7a);
+
+      // 上環：信德中心（雙塔連商場平台）
+      place(St[0].s + 120, -38, 46, (grp, fx) => { tb(grp, 34, 14, 72, 'mall', 1, 0, 0, 0); [-20, 20].forEach((z) => tb(grp, 22, 74, 24, 'glass2', 3, -fx * 4, 14, z)); });
+      // 中環：畢打行（愛德華式花崗石、騎樓柱廊）
+      place(St[2].s - 25, 27, 22, (grp, fx) => {
+        tb(grp, 24, 32, 36, 'stone', 2, 0, 0, 0); pb(grp, 26, 1.4, 38, dark, 0, 32, 0);
+        for (let i = 0; i < 7; i++) cyl(grp, 0.5, 0.5, 5, pm(0xeee8d8), fx * 12.8, 0, -16 + i * 5.3, 10);
+      });
+      // 中環：渣打銀行大廈 (深色玻璃塔，頂部收分)
+      place(St[2].s + 35, 30, 20, (grp) => { tb(grp, 30, 120, 30, 'glass2', 0, 0, 0, 0); pb(grp, 20, 12, 20, dark, 0, 120, 0); cyl(grp, 0.3, 0.3, 24, steel, 0, 132, 0, 6); });
+      // 中環：皇后像廣場旁新古典主義花崗石建築 (圓頂)
+      place(St[2].s + 70, -34, 34, (grp, fx) => {
+        tb(grp, 30, 16, 48, 'stone', 2, 0, 0, 0);
+        for (let i = 0; i < 9; i++) cyl(grp, 0.65, 0.65, 11, pm(0xf0ead8), fx * 15.8, 0, -20 + i * 5, 10);
+        pb(grp, 31, 1.6, 49, pm(0xd8d0bc), 0, 16, 0); cyl(grp, 6, 6, 5, pm(0xe6dfcb), 0, 17.6, 0, 20);
+        const d = new THREE.Mesh(new THREE.SphereGeometry(5.6, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2), copper); d.position.set(0, 22.6, 0); grp.add(d);
+      });
+      // 金鐘：力寶中心 (雙塔、樹熊掛樹式圓窗)
+      place(St[3].s - 15, 36, 40, (grp) => { const mt = facadeMat('lippo', 0, 8, 11); cyl(grp, 14, 14, 184, mt, 0, 0, -22, 10); cyl(grp, 14, 14, 160, mt, 0, 0, 22, 10); });
+      // 金鐘：太古廣場 (商場平台 + 三座塔樓)
+      place(St[3].s + 115, 46, 66, (grp, fx) => { tb(grp, 54, 22, 120, 'mall', 2, 0, 0, 0); [-40, 0, 40].forEach((z) => tb(grp, 22, 92, 22, 'glass2', 1, -fx * 10, 22, z)); });
+      // 灣仔：合和中心 (圓形塔樓與旋轉餐廳)
+      place(St[5].s - 40, 74, 0, (grp) => { cyl(grp, 21, 21, 216, facadeMat('glass2', 3, 11, 7), 0, 0, 0, 28); cyl(grp, 17, 17, 8, steel, 0, 216, 0, 28); cyl(grp, 9, 2, 12, steel, 0, 224, 0, 12); });
+      // 灣仔：中環廣場 (三角形塔樓 + 金字塔頂與桅杆)
+      place(St[5].s + 20, -175, 0, (grp) => { cyl(grp, 27, 27, 232, facadeMat('glass2', 1, 12, 7), 0, 0, 0, 3); cyl(grp, 0.1, 17, 28, pm(0xd6b24a), 0, 232, 0, 3); cyl(grp, 0.5, 0.5, 40, pm(0xff3b3b), 0, 258, 0, 6); });
+      // 灣仔：利東街 (紅磚中式矮樓，囍帖街)
+      place(St[5].s + 115, 25, 52, (grp) => { for (let i = 0; i < 5; i++) tb(grp, 17, 13 + (i % 2) * 4, 18, 'redbrick', 0, 0, 0, -40 + i * 20); });
+      // 銅鑼灣：崇光百貨式大型 LED 百貨
+      place(St[7].s - 55, 31, 34, (grp, fx) => {
+        tb(grp, 36, 46, 56, 'mall', 0, 0, 0, 0); pb(grp, 30, 6, 40, steel, 0, 46, 0);
+        plane(grp, 40, 10, ledTex('#ff2e93', '#7b2cff', '大減價 SALE'), fx, fx * 18.1, 34, 0);
+      });
+      // 銅鑼灣：希慎廣場 (玻璃塔 + 商場平台)
+      place(St[7].s + 25, 31, 22, (grp, fx) => { tb(grp, 34, 16, 36, 'mall', 2, 0, 0, 0); tb(grp, 26, 142, 26, 'glass2', 3, -fx * 4, 16, 0); });
+      // 銅鑼灣：時代廣場 (雙塔、商場平台與大鐘樓)
+      place(St[8].s - 70, 36, 48, (grp, fx) => {
+        tb(grp, 36, 38, 84, 'mall', 1, 0, 0, 0); [-24, 24].forEach((z) => tb(grp, 22, 118, 24, 'glass2', 0, -fx * 7, 38, z));
+        tb(grp, 8, 32, 8, 'stone', 0, fx * 12, 38, -36); const c = new THREE.Mesh(new THREE.PlaneGeometry(5.4, 5.4), new THREE.MeshBasicMaterial({ map: clockTex() }));
+        c.position.set(fx * 16.05, 38 + 25, -36); c.rotation.y = fx > 0 ? Math.PI / 2 : -Math.PI / 2; grp.add(c);
+      });
+      // 銅鑼灣：李劇院廣場 (大型屏幕)
+      place(St[8].s - 25, -31, 22, (grp, fx) => { tb(grp, 28, 46, 30, 'mall', 2, 0, 0, 0); plane(grp, 22, 8, ledTex('#00d1ff', '#ff7a00', '新品 發售'), fx, fx * 14.1, 32, 0); });
+
+      // 天橋：中環、金鐘、灣仔、銅鑼灣行人天橋 (有蓋玻璃天橋 + 樓梯)
+      const glassBand = new THREE.MeshStandardMaterial({ color: 0x9cc7e0, transparent: true, opacity: 0.45, roughness: 0.1 });
+      [St[2].s + 8, St[3].s + 45, St[4].s - 40, St[6].s + 45, St[7].s + 100].forEach((s) => {
+        const { point, tangent } = getTrackSampleAtDistance(s), grp = new THREE.Group();
+        grp.position.set(point.x, 0, point.z); grp.rotation.y = Math.atan2(tangent.x, tangent.z);
+        pb(grp, 38, 0.5, 2.4, pm(0x6b7178), -1.75, 7.0, 0); pb(grp, 38, 1.5, 0.08, glassBand, -1.75, 7.5, 1.2); pb(grp, 38, 1.5, 0.08, glassBand, -1.75, 7.5, -1.2);
+        pb(grp, 38.4, 0.18, 2.8, pm(0xcfd5da), -1.75, 9.0, 0);
+        [[16, 1], [-20, -1]].forEach(([x, sg]) => {
+          cyl(grp, 0.3, 0.3, 7, steel, x + sg * 0.2, 0, 0, 8);
+          const st = pb(grp, 1.9, 0.3, 14, pm(0x7a8087), x, 3.6, 7 * 1.0); st.rotation.x = Math.atan2(7.0, 12.6);
+        });
+        worldGroup.add(grp);
+      });
+    }
+
+    function buildCityBuildingsAndNeon(osmBuildings) {
+      facadeMats.length = 0; Object.keys(_fm).forEach((k) => delete _fm[k]);
+      const B = {}, colonnadeColumns = [], neonSignsData = [], awnings = [], tanks = [], huts = [], scaf = [], crowns = [], reserved = [];
+      const add = (style, v, o) => { (B[style + '|' + v] = B[style + '|' + v] || []).push(o); };
+      let rngSeed = 12088;
+      const rand = () => { rngSeed = (rngSeed * 16807) % 2147483647; return (rngSeed - 1) / 2147483646; };
+
+      buildDistrictLandmarks(reserved);
+
       if (osmBuildings && osmBuildings.length > 0) {
         osmBuildings.forEach((b) => {
-          const p = latLonToXZ(b.lat, b.lon);
-          // 確保不重疊於電車軌道正中央
-          let tooClose = false;
-          for (let s = 0; s <= totalTrackLength; s += 35) {
-            if (trackCurve.getPointAt(s / totalTrackLength).distanceToSquared(p) < 320) {
-              tooClose = true;
-              break;
-            }
-          }
-          if (!tooClose) {
-            if (b.h > 36) {
-              commercialSpecs.push({ x: p.x, z: p.z, w: b.w, h: b.h, d: b.d, yaw: b.yaw });
-            } else {
-              tongLauSpecs.push({ x: p.x, z: p.z, w: b.w, h: b.h, d: b.d, yaw: b.yaw, hasArcade: false });
-            }
-          }
+          const p = latLonToXZ(b.lat, b.lon); let tooClose = false;
+          for (let s = 0; s <= totalTrackLength; s += 35) { if (trackCurve.getPointAt(s / totalTrackLength).distanceToSquared(p) < 320) { tooClose = true; break; } }
+          if (!tooClose) add(b.h > 36 ? 'glass2' : 'oldslab', Math.floor(rand() * 3), { x: p.x, z: p.z, w: b.w, h: b.h, d: b.d, yaw: b.yaw });
         });
       }
-
-      // 沿著整條電車走廊兩側生成逼真密集的香港街道立面 (中環摩天商廈 vs 上環/灣仔/銅鑼灣騎樓唐樓)
-      let rngSeed = 12088;
-      const rand = () => {
-        rngSeed = (rngSeed * 16807) % 2147483647;
-        return (rngSeed - 1) / 2147483646;
-      };
 
       const neonTexts = [
-        { text: '大 押', border: '#f43f5e', color: '#fde047' },
-        { text: '翠華茶餐廳', border: '#22c55e', color: '#fef08a' },
-        { text: '香港海鮮酒家', border: '#ef4444', color: '#38bdf8' },
-        { text: '大榮華燒臘', border: '#f97316', color: '#ffffff' },
-        { text: '中西大藥房', border: '#10b981', color: '#f43f5e' },
-        { text: '周大福珠寶金行', border: '#eab308', color: '#fb7185' },
-        { text: '灣仔冰室', border: '#38bdf8', color: '#fde047' },
-        { text: '銅鑼灣百貨', border: '#d946ef', color: '#67e8f9' }
+        { text: '大 押', border: '#f43f5e', color: '#fde047' }, { text: '翠華茶餐廳', border: '#22c55e', color: '#fef08a' },
+        { text: '香港海鮮酒家', border: '#ef4444', color: '#38bdf8' }, { text: '大榮華燒臘', border: '#f97316', color: '#ffffff' },
+        { text: '中西大藥房', border: '#10b981', color: '#f43f5e' }, { text: '周大福珠寶金行', border: '#eab308', color: '#fb7185' },
+        { text: '灣仔冰室', border: '#38bdf8', color: '#fde047' }, { text: '銅鑼灣百貨', border: '#d946ef', color: '#67e8f9' },
+        { text: '海味乾貨', border: '#f59e0b', color: '#ffffff' }, { text: '人參燕窩', border: '#ef4444', color: '#fde68a' },
+        { text: '跌打正骨', border: '#22c55e', color: '#ffffff' }, { text: 'BAR 酒吧', border: '#a855f7', color: '#f0abfc' },
+        { text: '旅行社 TRAVEL', border: '#3b82f6', color: '#ffffff' }, { text: '麵 家', border: '#f97316', color: '#fef08a' },
+        { text: '時裝 化妝品', border: '#ec4899', color: '#ffffff' }, { text: '銀行 ATM', border: '#0ea5e9', color: '#ffffff' }
       ];
+      const signSet = [[8, 9, 10, 2, 3, 4, 0, 13], [15, 1, 5, 13, 12], [15, 1, 12, 5], [0, 6, 11, 10, 3, 1, 13, 4], [7, 14, 5, 1, 13, 4, 11, 12]];
+      const DIST = (u) => (u < 0.18 ? 0 : u < 0.39 ? 1 : u < 0.56 ? 2 : u < 0.85 ? 3 : 4);
+      const mix = [
+        [['tong', 45], ['old', 25], ['glass', 12], ['stone', 8], ['resi', 10]],
+        [['glass', 50], ['stone', 25], ['old', 10], ['tong', 7], ['mall', 8]],
+        [['glass', 55], ['stone', 30], ['mall', 10], ['old', 5]],
+        [['tong', 35], ['old', 28], ['resi', 17], ['stone', 8], ['glass', 12]],
+        [['mall', 35], ['glass', 20], ['old', 20], ['tong', 15], ['resi', 10]]
+      ];
+      const glassH = [[55, 40], [100, 110], [90, 90], [70, 50], [80, 70]];
+      const pick = (d) => { let t = rand() * 100, a = 0; for (const [k, wt] of mix[d]) { a += wt; if (t < a) return k; } return mix[d][0][0]; };
+      const awnCols = [0xc0392b, 0x2e86de, 0x27ae60, 0xf39c12, 0x8e44ad, 0xe5e5e5, 0x16a085];
 
-      for (let s = 12; s < totalTrackLength - 12; s += 19) {
-        const u = s / totalTrackLength;
-        const { point, tangent, right } = getTrackSampleAtDistance(s);
-        const yaw = Math.atan2(tangent.x, tangent.z);
-
-        // 判斷區域風格：中環金鐘段 (u: 0.23 ~ 0.56) 摩天商廈林立；上環與灣仔銅鑼灣段唐樓與商廈交錯
-        const isCentralAdmiralty = u > 0.23 && u < 0.56;
-
-        [-1, 1].forEach((sideDir) => {
-          const lateralDist = sideDir < 0 ? -(22.5 + rand() * 3.5) : (26.0 + rand() * 3.5);
-          const bx = point.x + right.x * lateralDist;
-          const bz = point.z + right.z * lateralDist;
-
-          const width = 14 + rand() * 5;
-          const depth = 15 + rand() * 7;
-
-          if (isCentralAdmiralty || rand() > 0.52) {
-            const height = isCentralAdmiralty ? (58 + rand() * 95) : (38 + rand() * 58);
-            commercialSpecs.push({ x: bx, z: bz, w: width, h: height, d: depth, yaw });
+      [-1, 1].forEach((sd) => {
+        const front = sd < 0 ? -15.9 : 19.4;
+        let s = 10;
+        while (s < totalTrackLength - 14) {
+          const u = s / totalTrackLength, d = DIST(u);
+          const zone = reserved.find((z) => z.side === (sd > 0 ? 1 : -1) && s < z.s1 && s + 10 > z.s0);
+          if (zone) { s = zone.s1 + 3; continue; }
+          if (rand() < 0.06) { s += 6 + rand() * 5; continue; }
+          const type = pick(d), v = Math.floor(rand() * 4);
+          let w, h, dep;
+          if (type === 'tong') { w = 6.5 + rand() * 5; h = 15 + Math.floor(rand() * 4) * 3.3; dep = 18; }
+          else if (type === 'old') { w = 14 + rand() * 8; h = 36 + rand() * 26; dep = 22; }
+          else if (type === 'glass') { w = 22 + rand() * 8; h = glassH[d][0] + rand() * glassH[d][1]; dep = 26; }
+          else if (type === 'stone') { w = 22 + rand() * 6; h = 50 + rand() * 60; dep = 24; }
+          else if (type === 'resi') { w = 24 + rand() * 6; h = 70 + rand() * 50; dep = 24; }
+          else { w = 20 + rand() * 10; h = 28 + rand() * 20; dep = 24; }
+          const sc = s + w / 2, smp = getTrackSampleAtDistance(sc), yaw = Math.atan2(smp.tangent.x, smp.tangent.z);
+          const at = (lat, ds) => ({ x: smp.point.x + smp.right.x * lat + smp.tangent.x * ds, z: smp.point.z + smp.right.z * lat + smp.tangent.z * ds });
+          const mk = (lat, hh, ww, dd, yb, ds = 0) => { const p = at(lat, ds); return { x: p.x, z: p.z, w: ww, h: hh, d: dd, yaw, yBase: yb }; };
+          const cen = front + sd * dep / 2;
+          if (type === 'tong') {
+            add('tonglau', v, mk(cen, 4.2, w * 0.96, dep * 0.8, 0));
+            add('tonglau', v, mk(cen - sd * 0.7, h - 4.2, w, dep + 1.4, 4.2));
+            [-0.4, 0.4].forEach((k) => { const p = at(front - sd * 1.2, k * (w - 1)); colonnadeColumns.push({ x: p.x, z: p.z, yaw }); });
+            const ap = at(front - sd * 0.9, 0); awnings.push({ x: ap.x, z: ap.z, yaw, w: w * 0.9, c: awnCols[Math.floor(rand() * awnCols.length)] });
+            if (rand() < 0.5) { const p = at(cen, (rand() - 0.5) * w * 0.4); tanks.push({ x: p.x, z: p.z, y: h }); }
+            if (rand() < 0.45) { const p = at(cen + sd * 2, (rand() - 0.5) * w * 0.5); huts.push({ x: p.x, z: p.z, y: h, yaw }); }
+            if (rand() < 0.1 && (d === 0 || d === 3)) scaf.push(mk(cen - sd * 0.4, h + 1, w + 0.8, dep + 2, 0));
+          } else if (type === 'old') {
+            add('oldslab', v % 3, mk(cen, h, w, dep, 0));
+            const ap = at(front - sd * 0.8, 0); awnings.push({ x: ap.x, z: ap.z, yaw, w: w * 0.85, c: awnCols[Math.floor(rand() * awnCols.length)] });
+            if (rand() < 0.6) { const p = at(cen, (rand() - 0.5) * w * 0.5); tanks.push({ x: p.x, z: p.z, y: h }); }
+            if (rand() < 0.5) { const p = at(cen + sd * 3, (rand() - 0.5) * w * 0.5); huts.push({ x: p.x, z: p.z, y: h, yaw }); }
+            if (rand() < 0.08 && (d === 0 || d === 3)) scaf.push(mk(cen, h + 1, w + 0.8, dep + 0.8, 0));
+          } else if (type === 'glass') {
+            const ph = 8 + rand() * 5;
+            add('stone', 1, mk(front + sd * 14, ph, w + 4, 28, 0));
+            add('glass2', v, mk(front + sd * 17, h - ph, w - 2, 24, ph));
+            const crown = rand();
+            if (crown < 0.4) crowns.push(mk(front + sd * 17, 7, (w - 2) * 0.62, 15, h)); else if (crown < 0.65) crowns.push(mk(front + sd * 17, 3, 6, 6, h));
+          } else if (type === 'stone') {
+            add('stone', v % 2, mk(cen, h, w, dep, 0)); if (rand() < 0.35) crowns.push(mk(cen, 5, w * 0.6, dep * 0.6, h));
+          } else if (type === 'resi') {
+            add('resi', v % 2, mk(cen, h, w, dep, 0)); crowns.push(mk(cen, 4, w * 0.4, dep * 0.4, h));
           } else {
-            // 港式騎樓（唐樓）：樓上挑出至行人路，底層設行人廊柱
-            const height = 18 + rand() * 16;
-            const arcadeShift = sideDir < 0 ? 3.2 : -3.2;
-            tongLauSpecs.push({
-              x: bx + right.x * arcadeShift,
-              z: bz + right.z * arcadeShift,
-              w: width,
-              h: height - 4.2,
-              yBase: 4.2,
-              d: depth,
-              yaw
-            });
-            // 底層退縮店面與騎樓廊柱
-            tongLauSpecs.push({
-              x: bx,
-              z: bz,
-              w: width * 0.92,
-              h: 4.2,
-              yBase: 0,
-              d: depth * 0.8,
-              yaw
-            });
-            const colX = bx + right.x * (arcadeShift * 1.75);
-            const colZ = bz + right.z * (arcadeShift * 1.75);
-            colonnadeColumns.push({ x: colX, z: colZ, yaw });
+            add('mall', v % 3, mk(cen, h, w, dep, 0)); const ap = at(front - sd * 0.8, 0); awnings.push({ x: ap.x, z: ap.z, yaw, w: w * 0.8, c: 0xe5e5e5 });
           }
-
-          // 在上環、灣仔軒尼詩道與銅鑼灣密集懸挑繁體字霓虹燈招牌
-          if ((!isCentralAdmiralty && rand() > 0.25) || (isCentralAdmiralty && rand() > 0.72)) {
-            const signOffset = sideDir < 0 ? -12.2 : 15.6;
-            const sx = point.x + right.x * signOffset;
-            const sz = point.z + right.z * signOffset;
-            const sy = 5.8 + rand() * 5.5;
-            const typeIdx = Math.floor(rand() * neonTexts.length);
-            neonSignsData.push({ x: sx, y: sy, z: sz, yaw, sideDir, typeIdx });
+          const sp = { tong: 0.8, old: 0.55, mall: 0.95, glass: 0.15, stone: 0.15, resi: 0.2 }[type];
+          if (rand() < sp) {
+            const so = sd < 0 ? -12.2 : 15.6, p = at(so, 0), set = signSet[d];
+            neonSignsData.push({ x: p.x, y: 5.8 + rand() * 5.5, z: p.z, yaw, sideDir: sd, typeIdx: set[Math.floor(rand() * set.length)] });
           }
-        });
-      }
+          s += w + (type === 'tong' ? 0 : 1 + rand() * 3);
+        }
+      });
 
-      // 渲染商廈 InstancedMesh
-      const unitBox = new THREE.BoxGeometry(1, 1, 1);
-      const commInst = new THREE.InstancedMesh(unitBox, commercialMat, commercialSpecs.length);
+      // 以真實尺寸 UV 合批渲染各類建築
       const dummy = new THREE.Object3D();
-      commercialSpecs.forEach((b, i) => {
-        dummy.position.set(b.x, b.h / 2, b.z);
-        dummy.rotation.set(0, b.yaw, 0);
-        dummy.scale.set(b.d, b.h, b.w);
-        dummy.updateMatrix();
-        commInst.setMatrixAt(i, dummy.matrix);
-      });
-      worldGroup.add(commInst);
-
-      // 渲染唐樓騎樓 InstancedMesh
-      const tongInst = new THREE.InstancedMesh(unitBox, tongLauMat, tongLauSpecs.length);
-      tongLauSpecs.forEach((b, i) => {
-        const y0 = b.yBase || 0;
-        dummy.position.set(b.x, y0 + b.h / 2, b.z);
-        dummy.rotation.set(0, b.yaw, 0);
-        dummy.scale.set(b.d, b.h, b.w);
-        dummy.updateMatrix();
-        tongInst.setMatrixAt(i, dummy.matrix);
-      });
-      worldGroup.add(tongInst);
-
-      // 渲染騎樓底層行人廊柱 InstancedMesh
-      if (colonnadeColumns.length > 0) {
-        const colGeo = new THREE.BoxGeometry(0.55, 4.2, 0.55);
-        const colMat = new THREE.MeshLambertMaterial({ color: 0xcbd5e1 });
-        const colInst = new THREE.InstancedMesh(colGeo, colMat, colonnadeColumns.length);
-        colonnadeColumns.forEach((c, i) => {
-          dummy.position.set(c.x, 2.1, c.z);
-          dummy.rotation.set(0, c.yaw, 0);
-          dummy.scale.set(1, 1, 1);
-          dummy.updateMatrix();
-          colInst.setMatrixAt(i, dummy.matrix);
+      Object.keys(B).forEach((key) => {
+        const [style, vv] = key.split('|'), [tw, th] = TILE[style], gs = B[key].map((b, i) => {
+          const g = scaledBox(b.d, b.h, b.w, tw, th, (i % 5) * 0.2); g.rotateY(b.yaw); g.translate(b.x, (b.yBase || 0) + b.h / 2, b.z); return g;
         });
-        worldGroup.add(colInst);
+        worldGroup.add(new THREE.Mesh(mergeSimpleGeometries(gs), facadeMat(style, +vv)));
+      });
+      if (crowns.length) worldGroup.add(new THREE.Mesh(mergeSimpleGeometries(crowns.map((b) => { const g = new THREE.BoxGeometry(b.d, b.h, b.w); g.rotateY(b.yaw); g.translate(b.x, b.yBase + b.h / 2, b.z); return g; })), new THREE.MeshStandardMaterial({ color: 0x59616b, roughness: 0.7 })));
+      if (scaf.length) {
+        const st = scaffoldTex(); const m = new THREE.MeshLambertMaterial({ map: st, transparent: true, alphaTest: 0.35, side: THREE.DoubleSide });
+        worldGroup.add(new THREE.Mesh(mergeSimpleGeometries(scaf.map((b, i) => { const g = scaledBox(b.d, b.h, b.w, 6, 6); g.rotateY(b.yaw); g.translate(b.x, b.h / 2, b.z); return g; })), m));
+      }
+      if (colonnadeColumns.length) {
+        const ci = new THREE.InstancedMesh(new THREE.BoxGeometry(0.55, 4.2, 0.55), new THREE.MeshLambertMaterial({ color: 0xcbd5e1 }), colonnadeColumns.length);
+        colonnadeColumns.forEach((c, i) => { dummy.position.set(c.x, 2.1, c.z); dummy.rotation.set(0, c.yaw, 0); dummy.scale.set(1, 1, 1); dummy.updateMatrix(); ci.setMatrixAt(i, dummy.matrix); });
+        worldGroup.add(ci);
+      }
+      if (awnings.length) {
+        const ai = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 0.07, 1.5), new THREE.MeshLambertMaterial({ color: 0xffffff }), awnings.length);
+        awnings.forEach((a, i) => { dummy.position.set(a.x, 3.4, a.z); dummy.rotation.set(0, a.yaw, 0); dummy.scale.set(1, 1, 1); dummy.scale.z = a.w; dummy.updateMatrix(); ai.setMatrixAt(i, dummy.matrix); ai.setColorAt(i, new THREE.Color(a.c)); });
+        worldGroup.add(ai);
+      }
+      if (tanks.length) {
+        const ti = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.9, 0.9, 1.8, 10), new THREE.MeshStandardMaterial({ color: 0x4b6b8a, roughness: 0.6, metalness: 0.3 }), tanks.length);
+        tanks.forEach((t, i) => { dummy.position.set(t.x, t.y + 0.9, t.z); dummy.rotation.set(0, 0, 0); dummy.scale.set(1, 1, 1); dummy.updateMatrix(); ti.setMatrixAt(i, dummy.matrix); });
+        worldGroup.add(ti);
+      }
+      if (huts.length) {
+        const hi = new THREE.InstancedMesh(new THREE.BoxGeometry(3, 2.4, 3.4), new THREE.MeshLambertMaterial({ color: 0xb9b2a4 }), huts.length);
+        huts.forEach((t, i) => { dummy.position.set(t.x, t.y + 1.2, t.z); dummy.rotation.set(0, t.yaw, 0); dummy.scale.set(1, 1, 1); dummy.updateMatrix(); hi.setMatrixAt(i, dummy.matrix); });
+        worldGroup.add(hi);
       }
 
-      // 依招牌種類分組使用 InstancedMesh 高效渲染懸挑霓虹燈招牌與鐵支架
+      // 懸挑霓虹招牌
       const signGeo = new THREE.BoxGeometry(4.4, 1.55, 0.18);
-      const bracketGeo = new THREE.BoxGeometry(3.2, 0.12, 0.12);
-      const bracketMat = new THREE.MeshLambertMaterial({ color: 0x1e293b });
-      const bracketInst = new THREE.InstancedMesh(bracketGeo, bracketMat, neonSignsData.length);
-
+      const bracketInst = new THREE.InstancedMesh(new THREE.BoxGeometry(3.2, 0.12, 0.12), new THREE.MeshLambertMaterial({ color: 0x1e293b }), neonSignsData.length);
       neonTexts.forEach((nt, tIdx) => {
-        const subset = neonSignsData.filter((s) => s.typeIdx === tIdx);
-        if (subset.length === 0) return;
-        const tex = createNeonSignTexture(nt.text, nt.border, nt.color);
-        const mat = new THREE.MeshBasicMaterial({ map: tex });
-        neonMaterials.push(mat);
-
+        const subset = neonSignsData.filter((q) => q.typeIdx === tIdx); if (!subset.length) return;
+        const mat = new THREE.MeshBasicMaterial({ map: createNeonSignTexture(nt.text, nt.border, nt.color) }); neonMaterials.push(mat);
         const inst = new THREE.InstancedMesh(signGeo, mat, subset.length);
-        subset.forEach((s, idx) => {
-          dummy.position.set(s.x, s.y, s.z);
-          dummy.rotation.set(0, s.yaw + Math.PI / 2, 0);
-          dummy.scale.set(1, 1, 1);
-          dummy.updateMatrix();
-          inst.setMatrixAt(idx, dummy.matrix);
-        });
+        subset.forEach((q, idx) => { dummy.position.set(q.x, q.y, q.z); dummy.rotation.set(0, q.yaw + Math.PI / 2, 0); dummy.scale.set(1, 1, 1); dummy.updateMatrix(); inst.setMatrixAt(idx, dummy.matrix); });
         worldGroup.add(inst);
       });
-
-      neonSignsData.forEach((s, idx) => {
-        dummy.position.set(s.x, s.y + 0.55, s.z);
-        dummy.rotation.set(0, s.yaw + Math.PI / 2, 0);
-        dummy.scale.set(1, 1, 1);
-        dummy.updateMatrix();
-        bracketInst.setMatrixAt(idx, dummy.matrix);
-      });
+      neonSignsData.forEach((q, idx) => { dummy.position.set(q.x, q.y + 0.55, q.z); dummy.rotation.set(0, q.yaw + Math.PI / 2, 0); dummy.scale.set(1, 1, 1); dummy.updateMatrix(); bracketInst.setMatrixAt(idx, dummy.matrix); });
       worldGroup.add(bracketInst);
     }
 
-    // 生成香港紅色的士（市區的士）、雙層巴士與兩側行人路 3D 積木微縮途人
-    function spawnHongKongTraffic() {
-      const taxiRedMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.35, metalness: 0.25 });
-      const taxiSilverMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.3, metalness: 0.4 });
-      const glassDarkMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.2 });
-      const lampFrontMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
-      const lampRearMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
-      const taxiSignMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
-      const busGoldMat = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.4, metalness: 0.2 });
-      const busRedMat = new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.4 });
-      const wheelDarkMat = new THREE.MeshLambertMaterial({ color: 0x111827 });
+    // ============================================================================
+    // 擬真強化：寫實車輛 / 途人 / 斑馬線與交通燈
+    // ============================================================================
+    const crossings = [];
+    const _mc = {};
+    const matC = (col, r = 0.35, m = 0.55) => _mc[col + '_' + r] || (_mc[col + '_' + r] = new THREE.MeshStandardMaterial({ color: col, roughness: r, metalness: m }));
+    const glassM = new THREE.MeshStandardMaterial({ color: 0x0b1620, roughness: 0.08, metalness: 0.9 });
+    const tyreM = new THREE.MeshLambertMaterial({ color: 0x101010 });
+    const hubM = new THREE.MeshStandardMaterial({ color: 0xaab2bb, metalness: 0.8, roughness: 0.3 });
+    const headM = new THREE.MeshBasicMaterial({ color: 0xfff4c2 });
+    const tailM = new THREE.MeshBasicMaterial({ color: 0xd91e1e });
+    const tyreG = new THREE.CylinderGeometry(0.33, 0.33, 0.24, 14).rotateZ(Math.PI / 2);
+    const hubG = new THREE.CylinderGeometry(0.19, 0.19, 0.26, 8).rotateZ(Math.PI / 2);
+    const _pg = {};
 
-      const createTaxiMesh = () => {
-        const g = new THREE.Group();
-        const lower = new THREE.Mesh(new THREE.BoxGeometry(1.78, 0.62, 4.35), taxiRedMat);
-        lower.position.y = 0.52;
-        const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.56, 0.52, 2.2), glassDarkMat);
-        cabin.position.set(0, 1.04, -0.1);
-        const roof = new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.09, 2.05), taxiSilverMat);
-        roof.position.set(0, 1.33, -0.1);
-        const sign = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.16, 0.18), taxiSignMat);
-        sign.position.set(0, 1.44, 0.15);
-
-        const hlL = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.14, 0.06), lampFrontMat);
-        hlL.position.set(-0.56, 0.55, 2.19);
-        const hlR = hlL.clone();
-        hlR.position.x = 0.56;
-
-        const tlL = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.14, 0.06), lampRearMat);
-        tlL.position.set(-0.56, 0.56, -2.19);
-        const tlR = tlL.clone();
-        tlR.position.x = 0.56;
-
-        g.add(lower, cabin, roof, sign, hlL, hlR, tlL, tlR);
-        return g;
-      };
-
-      const createDoubleDeckerBusMesh = () => {
-        const g = new THREE.Group();
-        const body = new THREE.Mesh(new THREE.BoxGeometry(2.45, 4.15, 11.2), busGoldMat);
-        body.position.y = 2.32;
-        const skirt = new THREE.Mesh(new THREE.BoxGeometry(2.48, 0.55, 11.24), busRedMat);
-        skirt.position.y = 0.55;
-        const winLower = new THREE.Mesh(new THREE.BoxGeometry(2.49, 0.92, 9.6), glassDarkMat);
-        winLower.position.set(0, 1.68, -0.2);
-        const winUpper = new THREE.Mesh(new THREE.BoxGeometry(2.49, 0.96, 10.4), glassDarkMat);
-        winUpper.position.set(0, 3.55, 0);
-        const frontGlass = new THREE.Mesh(new THREE.BoxGeometry(2.26, 1.05, 0.08), glassDarkMat);
-        frontGlass.position.set(0, 3.55, 5.62);
-
-        [-3.6, 3.6].forEach((zW) => {
-          [-1.18, 1.18].forEach((xW) => {
-            const wh = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.46, 0.24, 12), wheelDarkMat);
-            wh.rotation.z = Math.PI / 2;
-            wh.position.set(xW, 0.46, zW);
-            g.add(wh);
-          });
-        });
-
-        g.add(body, skirt, winLower, winUpper, frontGlass);
-        return g;
-      };
-
-      // 生成 18 輛市區紅色的士與雙層巴士（部分東行的士借用電車軌行駛，聽到叮叮會切左線禮讓）
-      const vehicleCount = 18;
-      for (let i = 0; i < vehicleCount; i++) {
-        const isBus = i % 5 === 0;
-        const dir = i % 2 === 0 ? 1 : -1;
-        const mesh = isBus ? createDoubleDeckerBusMesh() : createTaxiMesh();
-        const sPos = 75 + ((i * (totalTrackLength - 140)) / vehicleCount);
-
-        let laneOffset;
-        if (dir === 1) {
-          // 東行：巴士走左側快線 (-5.8m)，部分紅色的士借用東行電車軌 (0m)
-          laneOffset = (!isBus && i % 4 === 0) ? 0.0 : -5.8;
-        } else {
-          // 西行對向車道
-          laneOffset = isBus ? 8.8 : (i % 3 === 0 ? 3.6 : 8.6);
-        }
-
-        worldGroup.add(mesh);
-        trafficVehicles.push({
-          mesh,
-          s: sPos,
-          speed: isBus ? (5.4 + (i % 3) * 0.7) : (6.6 + (i % 4) * 0.8),
-          dir,
-          laneOffset,
-          targetLaneOffset: laneOffset,
-          yieldTimer: 0,
-          isBus
-        });
+    function bx(g, w, h, d, mat, x, y, z) {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+      m.position.set(x, y, z);
+      g.add(m);
+      return m;
+    }
+    function profGeo(pts, wid, bevel = true) {
+      const s = new THREE.Shape();
+      pts.forEach(([x, y], i) => (i ? s.lineTo(x, y) : s.moveTo(x, y)));
+      const g = new THREE.ExtrudeGeometry(s, { depth: wid, bevelEnabled: bevel, bevelSize: 0.05, bevelThickness: 0.05, bevelSegments: 2 });
+      const L = Math.max(...pts.map((p) => p[0]));
+      g.translate(-L / 2, 0, -wid / 2);
+      g.rotateY(-Math.PI / 2);
+      return g;
+    }
+    function addWheelsLights(g, L, wid, axles, hy = 0.62) {
+      axles.forEach((az) => [-1, 1].forEach((sd) => {
+        const t = new THREE.Mesh(tyreG, tyreM); t.position.set(sd * (wid / 2 - 0.06), 0.33, az);
+        const h = new THREE.Mesh(hubG, hubM); h.position.set(sd * (wid / 2 - 0.05), 0.33, az);
+        g.add(t, h);
+      }));
+      [-1, 1].forEach((sd) => {
+        bx(g, 0.3, 0.12, 0.05, headM, sd * wid * 0.32, hy, L / 2 + 0.02);
+        bx(g, 0.3, 0.1, 0.05, tailM, sd * wid * 0.32, hy, -L / 2 - 0.02);
+      });
+    }
+    // kind: sedan | taxi | suv | minibus | truck | bus
+    function makeVehicle(kind, col) {
+      const g = new THREE.Group();
+      let L = 4.5, wid = 1.8;
+      if (kind === 'sedan' || kind === 'taxi') {
+        const key = 'sedan'; const pts = [[0, .3], [0, .75], [.1 * L, .82], [.28 * L, .86], [.4 * L, 1.36], [.64 * L, 1.36], [.77 * L, .9], [.96 * L, .8], [L, .62], [L, .3]];
+        const body = new THREE.Mesh(_pg[key] || (_pg[key] = profGeo(pts, wid)), matC(kind === 'taxi' ? 0xd42a2a : col, 0.3, 0.6));
+        const gl = new THREE.Mesh(_pg.sg || (_pg.sg = profGeo([[.3 * L, .88], [.41 * L, 1.31], [.63 * L, 1.31], [.745 * L, .92]], wid + 0.03, false)), glassM);
+        g.add(body, gl);
+        if (kind === 'taxi') { bx(g, wid * 0.78, 0.05, L * 0.24, matC(0xdfe5ea, .3, .6), 0, 1.385, -0.1); bx(g, 0.45, 0.15, 0.2, new THREE.MeshBasicMaterial({ color: 0xffffff }), 0, 1.47, 0.1); }
+        addWheelsLights(g, L, wid, [L * 0.31, -L * 0.31]);
+      } else if (kind === 'suv') {
+        L = 4.7; wid = 1.9;
+        const pts = [[0, .32], [0, 1.25], [.06 * L, 1.62], [.62 * L, 1.66], [.76 * L, 1.0], [.97 * L, .9], [L, .7], [L, .32]];
+        g.add(new THREE.Mesh(_pg.suv || (_pg.suv = profGeo(pts, wid)), matC(col, 0.3, 0.6)));
+        g.add(new THREE.Mesh(_pg.sug || (_pg.sug = profGeo([[.05 * L, 1.15], [.09 * L, 1.55], [.6 * L, 1.6], [.73 * L, 1.05]], wid + 0.03, false)), glassM));
+        addWheelsLights(g, L, wid, [L * 0.3, -L * 0.3], 0.7);
+      } else if (kind === 'minibus') {
+        L = 6.2; wid = 1.95;
+        const pts = [[0, .4], [0, 2.2], [.7 * L, 2.25], [.86 * L, 1.55], [L, 1.0], [L, .4]];
+        g.add(new THREE.Mesh(_pg.mb || (_pg.mb = profGeo(pts, wid)), matC(0xf3efe0, 0.4, 0.3)));
+        g.add(new THREE.Mesh(_pg.mg || (_pg.mg = profGeo([[.04 * L, 1.2], [.04 * L, 2.02], [.69 * L, 2.06], [.84 * L, 1.6], [.77 * L, 1.2]], wid + 0.03, false)), glassM));
+        const stripe = matC(col, 0.4, 0.2);
+        bx(g, wid + 0.04, 0.16, L * 0.9, stripe, 0, 0.95, -0.15);
+        bx(g, wid * 0.92, 0.06, L * 0.64, stripe, 0, 2.28, -0.4);
+        bx(g, 0.9, 0.2, 0.06, new THREE.MeshBasicMaterial({ color: 0xff7a1a }), 0, 2.0, L / 2 - 0.9);
+        addWheelsLights(g, L, wid, [L * 0.3, -L * 0.3], 0.62);
+      } else if (kind === 'truck') {
+        L = 6.8; wid = 2.1;
+        bx(g, wid, 0.3, L, matC(0x2b2f36, .6, .5), 0, 0.62, 0);
+        bx(g, wid, 2.2, L * 0.62, matC(col, 0.5, 0.15), 0, 1.85, -L * 0.17);
+        bx(g, wid, 1.55, L * 0.3, matC(col, 0.4, 0.3), 0, 1.5, L * 0.35);
+        bx(g, wid * 0.9, 0.7, 0.05, glassM, 0, 1.85, L * 0.5 + 0.01);
+        addWheelsLights(g, L, wid, [L * 0.33, -L * 0.28, -L * 0.4], 0.7);
+      } else { // 雙層巴士
+        L = 11.2; wid = 2.5;
+        const cream = matC(0xf2ede0, .45, .2), red = matC(0xc1272d, .4, .2);
+        bx(g, wid, 4.0, L, cream, 0, 2.3, 0);
+        bx(g, wid + 0.02, 0.9, L + 0.02, red, 0, 0.75, 0);
+        bx(g, wid + 0.02, 0.28, L + 0.02, red, 0, 2.35, 0);
+        [1.7, 3.45].forEach((y) => { bx(g, wid + 0.03, 0.95, L * 0.86, glassM, 0, y, -0.2); bx(g, wid * 0.9, 1.0, 0.05, glassM, 0, y, L / 2 + 0.01); });
+        bx(g, 1.4, 0.3, 0.06, new THREE.MeshBasicMaterial({ color: 0xff9a2a }), 0, 4.05, L / 2 + 0.03);
+        bx(g, 1.7, 0.3, 3.2, matC(0xcfd5da, .5, .4), 0, 4.45, -1);
+        addWheelsLights(g, L, wid, [3.6, -3.4], 0.9);
       }
+      return { mesh: g, half: L / 2 };
+    }
 
-      // 生成 48 位封面同款 3D 積木微縮街道途人於左右行人路上行走
-      const pedCount = 48;
-      for (let i = 0; i < pedCount; i++) {
-        const fig = createMinifigCharacter(i + 3, {
-          hasBag: i % 3 === 0,
-          hasHandbag: i % 4 === 2
-        });
-        const side = i % 2 === 0 ? -1 : 1;
-        const offset = side < 0 ? (-11.2 - (i % 4) * 0.75) : (14.6 + (i % 4) * 0.75);
-        const dir = i % 3 === 0 ? -1 : 1;
-        const sPos = 25 + ((i * (totalTrackLength - 50)) / pedCount);
+    // 寫實比例途人 (與原積木人偶相同的動畫介面)
+    const SKIN = [0xe8c39e, 0xd9a877, 0xf0cfae, 0xc99467];
+    const SHIRT = [0xe5e7eb, 0x1f2937, 0x3b82f6, 0xdc2626, 0x16a34a, 0xf59e0b, 0x9ca3af, 0xec4899, 0x0f766e, 0xfef3c7];
+    const PANTS = [0x1f2937, 0x374151, 0x1e3a8a, 0x78716c, 0x111827, 0x3f3f46];
+    function makePedestrian(i) {
+      const r = (n) => ((i * 9301 + n * 49297) % 233280) / 233280;
+      const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
+      const kid = i % 11 === 4, elder = i % 13 === 6, f = i % 2 === 1;
+      body.scale.setScalar(kid ? 0.68 : (f ? 0.95 : 1.02));
+      const skin = matC(SKIN[Math.floor(r(1) * 4)], .8, 0), shirt = matC(SHIRT[Math.floor(r(2) * SHIRT.length)], .85, 0), pant = matC(PANTS[Math.floor(r(3) * PANTS.length)], .85, 0);
+      const hairC = elder ? 0xd4d4d8 : (r(4) > 0.9 ? 0x6b4423 : 0x16110d);
+      const mk = (geo, mat, x, y, z, p) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); (p || body).add(m); return m; };
+      const legG = _pg.leg || (_pg.leg = new THREE.CylinderGeometry(0.075, 0.062, 0.86, 7).translate(0, -0.43, 0));
+      const armG = _pg.arm || (_pg.arm = new THREE.CylinderGeometry(0.052, 0.045, 0.6, 6).translate(0, -0.3, 0));
+      const torsoG = _pg.tor || (_pg.tor = new THREE.BoxGeometry(0.4, 0.58, 0.22));
+      const headG = _pg.head || (_pg.head = new THREE.SphereGeometry(0.115, 10, 8));
+      const hairG = _pg.hair || (_pg.hair = new THREE.SphereGeometry(0.122, 10, 6, 0, Math.PI * 2, 0, Math.PI * 0.55));
+      const shoeG = _pg.shoe || (_pg.shoe = new THREE.BoxGeometry(0.11, 0.07, 0.24));
+      const mkLeg = (sx) => { const p = new THREE.Group(); p.position.set(sx * 0.1, 0.9, 0); body.add(p); mk(legG, pant, 0, 0, 0, p); mk(shoeG, matC(0x222222, .8, 0), 0, -0.86, 0.05, p); return p; };
+      const mkArm = (sx) => { const p = new THREE.Group(); p.position.set(sx * 0.255, 1.47, 0); body.add(p); mk(armG, shirt, 0, 0, 0, p); mk(headG, skin, 0, -0.62, 0, p).scale.setScalar(0.45); return p; };
+      const leftLegPivot = mkLeg(-1), rightLegPivot = mkLeg(1), leftArmPivot = mkArm(-1), rightArmPivot = mkArm(1);
+      mk(torsoG, shirt, 0, 1.18, 0);
+      if (f && r(5) > 0.5) mk(new THREE.CylinderGeometry(0.17, 0.26, 0.4, 10), pant, 0, 0.86, 0);
+      const headGroup = new THREE.Group(); headGroup.position.set(0, 1.64, 0); body.add(headGroup);
+      mk(headG, skin, 0, 0, 0, headGroup); mk(hairG, matC(hairC, .9, 0), 0, 0.012, -0.01, headGroup);
+      if (f && r(6) > 0.4) mk(new THREE.BoxGeometry(0.25, 0.28, 0.1), matC(hairC, .9, 0), 0, -0.1, -0.09, headGroup);
+      if (i % 3 === 0) mk(new THREE.BoxGeometry(0.3, 0.38, 0.14), matC(0x334155, .8, 0), 0, 1.22, -0.17);
+      else if (i % 4 === 2) { const bag = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.26, 0.1), matC(i % 8 === 2 ? 0xdc2626 : 0x7c3a1a, .7, 0)); bag.position.set(0, -0.72, 0.04); rightArmPivot.add(bag); }
+      return { root, headGroup, leftArmPivot, rightArmPivot, leftLegPivot, rightLegPivot };
+    }
 
-        worldGroup.add(fig.root);
-        pedestrians.push({
-          mesh: fig.root,
-          fig,
-          s: sPos,
-          speed: 1.05 + (i % 5) * 0.16,
-          dir,
-          offset,
-          walkPhase: i * 0.9
+    // ---- 斑馬線 + 交通燈 ----
+    function buildCrossingsAndSignals() {
+      crossings.length = 0;
+      const picks = [];
+      for (let k = 1; k <= 7; k++) {
+        let s = (k / 8) * totalTrackLength;
+        for (let t = 0; t < 14 && TRAM_STOPS_DATA.some((st) => Math.abs(st.s - s) < 48); t++) s += 24;
+        if (s > 60 && s < totalTrackLength - 60) picks.push(s);
+      }
+      const lats = []; for (let x = -9.0; x <= 12.6; x += 1.1) lats.push(x);
+      const bars = new THREE.InstancedMesh(new THREE.BoxGeometry(0.55, 0.025, 3.4), new THREE.MeshBasicMaterial({ color: 0xf1f5f9 }), picks.length * lats.length);
+      const dm = new THREE.Object3D(); let bi = 0;
+      const lampG = new THREE.SphereGeometry(0.1, 8, 8), poleG = new THREE.CylinderGeometry(0.06, 0.07, 3.4, 8), headG2 = new THREE.BoxGeometry(0.34, 1.0, 0.3);
+      const lineMat = new THREE.MeshBasicMaterial({ color: 0xf1f5f9 }), blk = matC(0x1a1d21, .6, .4);
+      picks.forEach((s, ci) => {
+        const { point, tangent, right } = getTrackSampleAtDistance(s);
+        const yaw = Math.atan2(tangent.x, tangent.z);
+        const at = (ds, lat) => point.clone().addScaledVector(tangent, ds).addScaledVector(right, lat);
+        lats.forEach((lat) => { const p = at(0, lat); dm.position.set(p.x, 0.03, p.z); dm.rotation.set(0, yaw, 0); dm.updateMatrix(); bars.setMatrixAt(bi++, dm.matrix); });
+        [[-3.4, -5.8, 7.4], [3.4, 9.0, 8.0]].forEach(([ds, lat, w]) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.025, 0.4), lineMat); const p = at(ds, lat); m.position.set(p.x, 0.03, p.z); m.rotation.y = yaw; worldGroup.add(m); });
+        const c = { s, state: ci % 3 === 2 ? 2 : 0, t: ci * 7.3 % 20, vehDur: 26 + (ci % 3) * 4, pedDur: 24, cycle: 0, active: false, walkers: [], warn: false, credit: false, penal: false,
+          mR: new THREE.MeshBasicMaterial({ color: 0x3a0a0a }), mA: new THREE.MeshBasicMaterial({ color: 0x3a2a05 }), mG: new THREE.MeshBasicMaterial({ color: 0x0a2e12 }), pR: new THREE.MeshBasicMaterial({ color: 0x3a0a0a }), pG: new THREE.MeshBasicMaterial({ color: 0x0a2e12 }) };
+        [[-3.4, -10.0, Math.PI], [3.4, 13.6, 0], [3.4, -10.0, 0], [-3.4, 13.6, Math.PI]].forEach(([ds, lat, face]) => {
+          const p = at(ds, lat), grp = new THREE.Group(); grp.position.set(p.x, 0.14, p.z); grp.rotation.y = yaw + face;
+          const pole = new THREE.Mesh(poleG, blk); pole.position.y = 1.7; grp.add(pole);
+          const head = new THREE.Mesh(headG2, blk); head.position.y = 3.5; grp.add(head);
+          [[3.8, c.mR], [3.5, c.mA], [3.2, c.mG]].forEach(([y, m]) => { const l = new THREE.Mesh(lampG, m); l.position.set(0, y, 0.16); grp.add(l); });
+          const ph = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.55, 0.1), blk); ph.position.set(0, 2.7, 0); ph.rotation.y = lat < 0 ? -Math.PI / 2 - face : Math.PI / 2 - face; grp.add(ph);
+          [[2.85, c.pR], [2.55, c.pG]].forEach(([y, m]) => { const l = new THREE.Mesh(lampG, m); l.scale.setScalar(0.8); l.position.set(0, y, 0); l.position.add(new THREE.Vector3(Math.sin(ph.rotation.y), 0, Math.cos(ph.rotation.y)).multiplyScalar(0.07)); grp.add(l); });
+          worldGroup.add(grp);
         });
+        for (let k = 0; k < 8; k++) {
+          const fig = makePedestrian(ci * 17 + k * 5 + 1); worldGroup.add(fig.root);
+          c.walkers.push({ fig, mesh: fig.root, side: k % 2 ? 1 : -1, lat: 0, ds: (Math.random() - 0.5) * 2.6, state: 0, delay: 2 + Math.random() * 5, doneCycle: -1, speed: 1.15 + Math.random() * 0.35, phase: Math.random() * 6, face: 0 });
+          const w = c.walkers[k]; w.lat = w.side < 0 ? -10.9 - Math.random() * 0.8 : 14.1 + Math.random() * 0.8;
+        }
+        crossings.push(c);
+      });
+      worldGroup.add(bars);
+    }
+
+    const _fmt = (m, on, col, off) => m.color.setHex(on ? col : off);
+    function updateCrossings(dt) {
+      for (const c of crossings) {
+        c.t += dt; c.active = c.walkers.some((w) => w.state === 1);
+        if (c.state === 0 && c.t > c.vehDur) { c.state = 1; c.t = 0; }
+        else if (c.state === 1 && c.t > 3) { c.state = 2; c.t = 0; c.cycle++; c.walkers.forEach((w) => (w.delay = 0.8 + Math.random() * 5)); }
+        else if (c.state === 2 && c.t > c.pedDur && !c.active) { c.state = 0; c.t = 0; }
+        _fmt(c.mR, c.state === 2, 0xff2a2a, 0x3a0a0a); _fmt(c.mA, c.state === 1, 0xffb020, 0x3a2a05); _fmt(c.mG, c.state === 0, 0x2cff5a, 0x0a2e12);
+        const flash = c.state === 2 && c.t > c.pedDur - 6 && Math.floor(c.t * 2) % 2 === 0;
+        _fmt(c.pG, c.state === 2 && !flash, 0x2cff5a, 0x0a2e12); _fmt(c.pR, c.state !== 2 || flash, 0xff2a2a, 0x3a0a0a);
       }
     }
+    function updateCrossWalkers(dt) {
+      for (const c of crossings) {
+        const near = Math.abs(c.s - gameState.s) < 220;
+        const smp = near ? getTrackSampleAtDistance(c.s) : null;
+        for (const w of c.walkers) {
+          w.mesh.visible = near;
+          if (!near) { if (w.state === 1) { w.state = 0; w.side = -w.side; w.lat = w.side < 0 ? -10.9 : 14.1; w.doneCycle = c.cycle; } continue; }
+          if (w.state === 0 && c.state === 2 && c.t > w.delay && c.t < c.pedDur - 9 && w.doneCycle !== c.cycle) { w.state = 1; }
+          let walking = false;
+          if (w.state === 1) {
+            const dir = w.side < 0 ? 1 : -1, target = w.side < 0 ? 14.1 : -10.9;
+            w.lat += dir * w.speed * dt; walking = true; w.face = dir;
+            if ((dir > 0 && w.lat >= target) || (dir < 0 && w.lat <= target)) { w.state = 0; w.side = -w.side; w.doneCycle = c.cycle; w.delay = 1 + Math.random() * 5; walking = false; }
+          } else w.face = w.side < 0 ? 1 : -1;
+          if (walking) w.phase += dt * w.speed * 5.2;
+          const sw = walking ? Math.sin(w.phase) : 0, f = w.fig;
+          f.leftLegPivot.rotation.x = sw * 0.55; f.rightLegPivot.rotation.x = -sw * 0.55; f.leftArmPivot.rotation.x = -sw * 0.48; f.rightArmPivot.rotation.x = sw * 0.48;
+          const onRoad = w.lat > -9.6 && w.lat < 13;
+          w.mesh.position.copy(smp.point).addScaledVector(smp.tangent, w.ds).addScaledVector(smp.right, w.lat);
+          w.mesh.position.y = (onRoad ? 0.03 : 0.14) + Math.abs(sw) * 0.03;
+          const fx = smp.right.x * w.face, fz = smp.right.z * w.face; w.mesh.rotation.y = Math.atan2(fx, fz);
+        }
+      }
+    }
+
+    // 車輛智能：跟車、紅燈停線、斑馬線有人時等候
+    function steerVehicles(dt) {
+      for (const v of trafficVehicles) {
+        let target = v.cruise;
+        for (const o of trafficVehicles) {
+          if (o === v || o.dir !== v.dir || Math.abs(o.laneOffset - v.laneOffset) > 2.4) continue;
+          const gap = (o.s - v.s) * v.dir - o.half - v.half;
+          if (gap > -1 && gap < 7 + v.vel * 1.6) target = Math.min(target, Math.max(0, (gap - 2.2) * 0.9), o.vel + 0.5);
+        }
+        for (const c of crossings) {
+          if (c.state === 0 && !c.active) continue;
+          const stopS = v.dir === 1 ? c.s - 3.6 - v.half : c.s + 3.6 + v.half, d = (stopS - v.s) * v.dir;
+          if (d > -0.4 && d < 6 + v.vel * v.vel / 3) target = Math.min(target, Math.max(0, d - 0.2) * 0.8);
+        }
+        v.vel += Math.max(-6 * dt, Math.min(2.2 * dt, target - v.vel));
+        if (v.vel < 0.02) v.vel = 0;
+        v.speed = v.vel;
+      }
+    }
+    const _origUpdateTraffic = updateTrafficAndPedestrians;
+    updateTrafficAndPedestrians = function (dt) {
+      updateCrossings(dt); steerVehicles(dt); _origUpdateTraffic(dt); updateCrossWalkers(dt);
+      const ts = gameState.s;
+      trafficVehicles.forEach((v) => (v.mesh.visible = Math.abs(v.s - ts) < 380));
+      pedestrians.forEach((p) => (p.mesh.visible = Math.abs(p.s - ts) < 190));
+    };
+
+    // 電車遇斑馬線：有人必須停、紅燈閉眼衝過扣分、停車讓路加分
+    function applyCrossingRules() {
+      if (!gameState.running) return;
+      const front = gameState.s + 4.4;
+      for (const c of crossings) {
+        const d = c.s - 1.9 - front;
+        if (d > 70) { c.warn = c.credit = c.penal = false; continue; }
+        if (d < -14) continue;
+        for (const w of c.walkers) {
+          if (w.state !== 1 || w.lat < -4.5 || w.lat > 5) continue;
+          const dist = (c.s + w.ds) - front - 1.2;
+          if (dist > -3 && dist < 9) {
+            const allow = Math.max(0, dist * 0.7);
+            if (gameState.speed > allow) gameState.speed = allow;
+            if (dist < 0.4) gameState.speed = 0;
+          }
+        }
+        if (c.state !== 0 && d > 5 && d < 48 && !c.warn) { c.warn = true; showToast('🚦 前方斑馬線交通燈已轉紅，請減速停車讓行人過馬路'); }
+        if (c.state !== 0 && d > 0 && d < 24 && gameState.speed < 0.3 && c.active && !c.credit) { c.credit = true; gameState.score += 25; showToast('🚶 停車讓路人過馬路 (+25分)'); }
+        if (c.state === 2 && d < 0 && d > -4 && gameState.speed > 1.5 && !c.penal) { c.penal = true; gameState.score = Math.max(0, gameState.score - 20); gameState.satisfaction = Math.max(0, gameState.satisfaction - 4); showToast('⚠️ 行人燈亮起時未停車讓路！(-20分，滿意度 -4%)'); }
+      }
+    }
+
+    function spawnHongKongTraffic() {
+      buildCrossingsAndSignals();
+      const kinds = ['taxi', 'taxi', 'taxi', 'sedan', 'sedan', 'sedan', 'suv', 'minibus', 'truck', 'bus', 'taxi', 'sedan'];
+      const cols = { sedan: [0xf3f4f6, 0xc0c6cc, 0x1b1d21, 0x1e3a6e, 0x7b1e1e, 0x5b6470], suv: [0xf3f4f6, 0x1b1d21, 0x3d4a3a, 0x8a8f96], minibus: [0xd62828, 0x1f8a43], truck: [0xf1f1f1, 0x2b5ea8, 0xe8e2cf] };
+      const N = 46;
+      for (let i = 0; i < N; i++) {
+        const kind = kinds[(i * 7 + 3) % kinds.length], isBus = kind === 'bus', dir = i % 2 === 0 ? 1 : -1;
+        const cl = cols[kind]; const { mesh, half } = makeVehicle(kind, cl ? cl[i % cl.length] : 0);
+        let lane;
+        if (dir === 1) lane = (kind === 'taxi' && i % 4 === 0) ? 0.0 : (isBus || kind === 'truck' ? -5.8 : (i % 3 ? -5.8 : -8.0));
+        else lane = (kind === 'taxi' && i % 3 === 0) ? 3.6 : (isBus || kind === 'truck' ? 8.6 : (i % 3 ? 8.6 : 11.2));
+        let sPos = 75 + ((i * 0.618034) % 1) * (totalTrackLength - 140);
+        for (let tries = 0; tries < 30 && trafficVehicles.some((o) => o.dir === dir && Math.abs(o.laneOffset - lane) < 2.4 && Math.abs(o.s - sPos) < 16); tries++) sPos += 17;
+        const cruise = isBus ? 5.4 + (i % 3) * 0.6 : kind === 'truck' ? 5.8 : 6.6 + (i % 5) * 0.7;
+        worldGroup.add(mesh);
+        trafficVehicles.push({ mesh, s: sPos, speed: cruise, vel: cruise, cruise, dir, laneOffset: lane, targetLaneOffset: lane, yieldTimer: 0, isBus, half });
+      }
+      let pi = 0;
+      const span = totalTrackLength - 50;
+      const addPed = (s, side, lane, dir, speed, still) => {
+        const fig = makePedestrian(pi + 3); worldGroup.add(fig.root);
+        const offset = side < 0 ? -11.0 - lane * 0.72 : 14.4 + lane * 0.72;
+        pedestrians.push({ mesh: fig.root, fig, s, speed: still ? 0 : speed, dir, offset, walkPhase: still ? 0 : pi * 0.9 });
+        pi++;
+      };
+      for (let i = 0; i < 170; i++) { // 行走：單人、結伴、三五成群
+        const s0 = 25 + ((i * 0.381966) % 1) * span, side = i % 2 ? 1 : -1, dir = i % 3 === 0 ? -1 : 1, sp = 0.85 + (i % 6) * 0.17, ln = i % 5;
+        addPed(s0, side, ln, dir, sp);
+        if (i % 4 === 1) addPed(s0 + 0.2, side, (ln + 1) % 5, dir, sp);
+        if (i % 9 === 3) { addPed(s0 - 0.9, side, ln, dir, sp); addPed(s0 + 1.0, side, (ln + 2) % 5, dir, sp); }
+      }
+      for (let i = 0; i < 90; i++) { // 站立：等人、睇手機、舖頭門口
+        const s0 = 30 + ((i * 0.7548776) % 1) * span, side = i % 2 ? 1 : -1;
+        addPed(s0, side, i % 2 ? 4 : 3 + (i % 2), i % 2 ? 1 : -1, 0, true);
+        if (i % 3 === 0) addPed(s0 + 0.9, side, i % 2 ? 4 : 3, i % 2 ? -1 : 1, 0, true);
+      }
+    }
+
+    function limitTramByCrossings() { applyCrossingRules(); }
 
     // ============================================================================
     // 7. 自動隨機環境與天氣光影系統 (日間晴朗 / 黃昏夕陽 / 香港繁華夜景)
     // ============================================================================
+    const _origApplyWeather = applyWeatherMode;
+    applyWeatherMode = function (mode) {
+      _origApplyWeather(mode);
+      facadeMats.forEach((m) => { const b = m.userData.base === 'tong' ? tongLauMat : commercialMat; m.emissiveIntensity = Math.max(b.emissiveIntensity * (m.userData.k || 1), m.userData.min || 0); });
+    };
     function randomizeWeatherAtmosphere() {
       const randomIdx = Math.floor(Math.random() * WEATHER_MODES.length);
       currentWeatherMode = WEATHER_MODES[randomIdx];
@@ -2573,6 +2925,28 @@
       const waistBand = new THREE.Mesh(new THREE.BoxGeometry(W + 0.04, 0.24, L + 0.04), creamBandMat);
       waistBand.position.y = 2.56;
       tramBodyTiltGroup.add(waistBand);
+      // 全車身廣告 (香港電車特色)，每次發車隨機一款
+      {
+        const adSets = [
+          ['鮮榨果汁 · 叮叮一杯 FRESH JUICE', '#f59e0b', '#7c2d12'], ['港島悠遊 · 電車百年 1904', '#0ea5e9', '#ffffff'],
+          ['茶餐廳 · 絲襪奶茶 · 菠蘿油', '#ef4444', '#fef3c7'], ['中西藥房 · 健康生活每一日', '#10b981', '#ecfdf5']
+        ];
+        const pick = adSets[Math.floor(Math.random() * adSets.length)];
+        const mkAd = (h, flip) => {
+          const cv = document.createElement('canvas'); cv.width = 1024; cv.height = Math.round(1024 * h / 7.8);
+          const c = cv.getContext('2d'); c.fillStyle = pick[1]; c.fillRect(0, 0, cv.width, cv.height);
+          c.fillStyle = 'rgba(255,255,255,0.14)'; for (let i = 0; i < 6; i++) { c.beginPath(); c.arc(100 + i * 170, cv.height / 2, cv.height * 0.45, 0, 7); c.fill(); }
+          c.fillStyle = pick[2]; c.font = `bold ${Math.floor(cv.height * 0.5)}px "Microsoft JhengHei","PingFang TC",sans-serif`; c.textBaseline = 'middle'; c.textAlign = 'center';
+          c.fillText(pick[0], cv.width / 2, cv.height / 2 + 4);
+          const t = new THREE.CanvasTexture(cv); if (flip) { t.wrapS = THREE.RepeatWrapping; t.repeat.x = -1; }
+          return new THREE.Mesh(new THREE.PlaneGeometry(L - 0.9, h), new THREE.MeshStandardMaterial({ map: t, roughness: 0.5 }));
+        };
+        [[1, 3.08, 0.74], [1, 1.13, 0.8], [-1, 3.08, 0.74]].forEach(([sd, y, h]) => {
+          const a = mkAd(h, sd < 0); a.rotation.y = sd * Math.PI / 2; a.position.set(sd * (W / 2 + 0.004), y, 0); tramBodyTiltGroup.add(a);
+        });
+        // 上層雨簷與窗框、車頂排水槽
+        [-1, 1].forEach((sd) => { const eave = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.06, L + 0.1), creamBandMat); eave.position.set(sd * (W / 2 + 0.02), 3.52, 0); tramBodyTiltGroup.add(eave); });
+      }
 
       // 車頭與車尾經典「120 銅鑼灣 CAUSEWAY BAY」目的地牌箱
       const destTex = createDestinationRollTexture();
@@ -3383,6 +3757,7 @@
 
         v.laneOffset += (v.targetLaneOffset - v.laneOffset) * Math.min(1, dt * 2.8);
 
+        if (Math.abs(v.s - gameState.s) > 400) return;
         const { point, tangent, right } = getTrackSampleAtDistance(v.s);
         const yaw = Math.atan2(tangent.x, tangent.z) + (v.dir < 0 ? Math.PI : 0);
         v.mesh.position.set(
@@ -3398,6 +3773,7 @@
         if (p.s > totalTrackLength - 10) p.s = 12;
         if (p.s < 10) p.s = totalTrackLength - 12;
 
+        if (Math.abs(p.s - gameState.s) > 200) return; // 遠處不更新
         // 途人自然邁步與雙手擺動動畫
         p.walkPhase += dt * p.speed * 5.2;
         const swing = Math.sin(p.walkPhase);
@@ -4455,7 +4831,9 @@
       const dt = Math.min(0.05, clock.getDelta());
 
       if (gameState.running) {
+        limitTramByCrossings();
         updateTramPhysics(dt);
+        limitTramByCrossings();
       }
       updateTrafficAndPedestrians(dt);
       updateHUD();
